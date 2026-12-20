@@ -4,7 +4,7 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v7'
+const CLE = 'artiko-demo-v8'
 const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
   'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement']
@@ -36,7 +36,7 @@ function seed(): Etat {
   t.abonnements.push({ entreprise_id: E, plan_code: 'palier_1', periodicite: 'mensuel', statut: 'essai', essai_fin: new Date(Date.now() + 11 * 864e5).toISOString() })
   const m = (id: string, user_id: string | null, role: string, prenom: string, nom: string, poste: string | null) =>
     t.membres.push({ id, entreprise_id: E, user_id, role, prenom, nom, poste, email: user_id ? (role === 'patron' ? 'patron@demo.artiko.fr' : 'salarie@demo.artiko.fr') : null, actif: true, created_at: now() })
-  m(P, 'u-patron', 'patron', 'Jean', 'Dupont', null); m(K, 'u-sal', 'salarie', 'Karim', 'Benali', 'Carreleur')
+  m(P, 'u-patron', 'patron', 'Jean', 'Dupont', null); m(K, 'u-sal', 'salarie', 'Julien', 'Perrin', 'Carreleur')
   m(L, null, 'salarie', 'Lucas', 'Martin', 'Plaquiste'); m(T, null, 'salarie', 'Thomas', 'Leroy', 'Maçon')
   Object.assign(t.membres.find(x => x.id === K)!, { fonction: 'chef', chef_id: null }); Object.assign(t.membres.find(x => x.id === L)!, { fonction: 'ouvrier', chef_id: K }); Object.assign(t.membres.find(x => x.id === T)!, { fonction: 'ouvrier', chef_id: 'mem-samir' })
   m('mem-samir', null, 'salarie', 'Samir', 'Haddad', 'Chef de chantier'); Object.assign(t.membres.find(x => x.id === 'mem-samir')!, { fonction: 'chef', chef_id: null })
