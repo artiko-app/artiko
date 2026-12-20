@@ -19,7 +19,7 @@ export default function InstallerAppli() {
   if (masque || dejaInstallee()) return null
   const fermer = () => { ecrire(); setMasque(true) }
   return <div className="bandeau-install">
-    <div>📲 <b>Installe Artiko sur ton téléphone</b> pour pointer et voir ton chantier en un geste.</div>
+    <div>📲 <b>Installe Artiko sur ton téléphone</b> pour voir ton chantier et tes plans en un geste.</div>
     {evt && <button className="primaire" onClick={async () => { await evt.prompt(); setEvt(null); fermer() }}>Installer</button>}
     {!evt && <button onClick={() => setAide(!aide)}>Comment faire ?</button>}
     <button className="lien" onClick={fermer}>Plus tard</button>
