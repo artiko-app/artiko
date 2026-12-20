@@ -21,6 +21,8 @@ import { useEffect, useState } from 'react'
 import Journee from './pages/Journee'
 import Absences from './pages/Absences'
 import InstallerAppli from './components/InstallerAppli'
+import ActiverNotifications from './components/ActiverNotifications'
+import GuideInstall from './components/GuideInstall'
 
 // Lien d'invitation reçu par mail (/rejoindre?code=…) : on garde le code, même après la connexion Google.
 try {
@@ -35,7 +37,7 @@ export default function App() {
   const [actif, setActif] = useState(true)
   const navigate = useNavigate()
   // à chaque connexion / déconnexion on repart de l'accueil
-  useEffect(() => { if (!session && window.location.pathname.startsWith('/rejoindre')) return; navigate('/', { replace: true }) }, [session?.user?.id])
+  useEffect(() => { if (!session && /^\/(rejoindre|installer)/.test(window.location.pathname)) return; navigate('/', { replace: true }) }, [session?.user?.id])
   useEffect(() => {
     if (!entreprise) return
     supabase.rpc('abonnement_actif', { p_entreprise: entreprise.id }).then(({ data }) => setActif(data !== false))
@@ -54,6 +56,7 @@ export default function App() {
       <Route path="/connexion" element={<Auth mode="connexion" />} />
       <Route path="/inscription" element={<Auth mode="inscription" />} />
       <Route path="/rejoindre" element={<Auth mode="inscription" salarie />} />
+      <Route path="/installer" element={<GuideInstall />} />
       <Route path="/mentions-legales" element={<Mentions />} />
       <Route path="/confidentialite" element={<Confidentialite />} />
       <Route path="/cgv" element={<Cgv />} />
@@ -83,6 +86,7 @@ export default function App() {
       </aside>
       <main>
         {!estPatron && <InstallerAppli />}
+        <ActiverNotifications />
         <Routes>
           {estPatron ? <>
             <Route path="/" element={<Dashboard />} />
@@ -97,6 +101,7 @@ export default function App() {
           <Route path="/heures" element={<Heures />} />
           <Route path="/materiel" element={<Materiel />} />
           <Route path="/absences" element={<Absences />} />
+          <Route path="/installer" element={<GuideInstall retour="/" />} />
           <Route path="/mentions-legales" element={<Mentions />} />
           <Route path="/confidentialite" element={<Confidentialite />} />
           <Route path="/cgv" element={<Cgv />} />

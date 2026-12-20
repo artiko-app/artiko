@@ -21,5 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Déployer notifier
+        run: npx --yes supabase@latest functions deploy notifier --yes --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
       - name: Déployer envoyer-invitation
         run: npx --yes supabase@latest functions deploy envoyer-invitation --yes --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { notifier } from '../lib/push'
 import { supabase } from '../lib/supabase'
 import { dateFr } from '../lib/format'
 
@@ -20,6 +21,7 @@ export default function Avancement({ chantierId, entrepriseId, membreId, saisie 
     setMsg('')
     const { error } = await supabase.from('chantier_avancement').insert({ entreprise_id: entrepriseId, chantier_id: chantierId, membre_id: membreId, pourcentage: pct, commentaire: com.trim() || null })
     if (error) { setMsg(error.message); return }
+    notifier('avancement', { chantier_id: chantierId })
     setCom(''); setOk(true); setTimeout(() => setOk(false), 4000); charger()
   }
   const der = liste[0]

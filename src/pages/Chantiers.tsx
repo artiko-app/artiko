@@ -3,6 +3,7 @@ import { envoyerMedia, estVideo, urlImage } from '../lib/photos'
 import Plans from '../components/Plans'
 import Avancement from '../components/Avancement'
 import { FormEvent, useEffect, useState } from 'react'
+import { notifier } from '../lib/push'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { STATUTS_CHANTIER, dateFr } from '../lib/format'
@@ -63,7 +64,7 @@ export default function Chantiers() {
   async function statut(id: string, s: string) { await supabase.from('chantiers').update({ statut: s }).eq('id', id); charger() }
   async function basculer(ch: string, mem: string) {
     if (affectes[ch]?.includes(mem)) await supabase.from('chantier_membres').delete().eq('chantier_id', ch).eq('membre_id', mem)
-    else await supabase.from('chantier_membres').insert({ chantier_id: ch, membre_id: mem })
+    else { await supabase.from('chantier_membres').insert({ chantier_id: ch, membre_id: mem }); notifier('affectation', { chantier_id: ch, membre_id: mem }) }
     charger()
   }
 
