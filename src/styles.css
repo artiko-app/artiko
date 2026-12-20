@@ -235,3 +235,22 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
 .plan-fleche { color: #6b7280; font-size: 22px; transition: transform .15s } .plan-ligne.ouvert .plan-fleche { transform: rotate(90deg) }
 .plan-detail { padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 12px }
 .plan-jours { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px } .plan-jours span { font-size: 13px; padding: 5px 10px; border-radius: 10px; background: #14233f; color: #bcd2ff } .plan-jours span.auj { background: #16a34a; color: #fff }
+
+/* Heures : résumé, semaine, cartes jour */
+.nav-sem { justify-content: space-between; padding: 6px; background: #101218; border: 1px solid var(--bord); border-radius: 16px }
+.nav-sem b { font-size: 15px } .nav-sem button { width: 44px; height: 40px; border-radius: 12px }
+.h-resume { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; margin: 0 0 16px; border-radius: 18px; background: radial-gradient(120% 140% at 90% -20%, #1e4fd8 0%, #10244f 45%, #0d0e11 100%); border: 1px solid #22305a }
+.h-resume > div:first-child { display: flex; flex-direction: column } .h-resume b { font-size: 34px; line-height: 1.1; color: #fff }
+.h-points { display: flex; gap: 6px } .h-points span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #0a0a0b99; border: 1px solid #2b3a63; color: #8fa4d6 }
+.h-points span.ok { background: #16a34a; border-color: #16a34a; color: #fff }
+.h-envoi { width: 100%; padding: 15px; font-size: 16px; margin-top: 4px }
+@media (max-width: 700px) {
+  .table-heures tr { position: relative; background: var(--carte); border-radius: 18px }
+  .table-heures tr.auj { border-color: #2f6fe8; box-shadow: 0 0 0 1px #2f6fe8 inset }
+  .table-heures td.h-jour { grid-column: 1; grid-row: 1; align-self: center }
+  .table-heures tr.auj td.h-jour::after { content: "Aujourd'hui"; margin-left: 8px; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: #16a34a; vertical-align: middle }
+  .table-heures td[data-label="Total"] { grid-column: 2; grid-row: 1; text-align: right; font-size: 1.15rem; font-weight: 800; color: #93c5fd; align-self: center }
+  .table-heures td[data-label="Total"]::before { display: none }
+  .table-heures td[data-label="Statut"] { grid-column: 1 / -1; color: #9aa3b2; font-size: 14px } .table-heures td[data-label="Statut"]:empty { display: none }
+  .table-heures td[data-label="Statut"]::before { display: inline; margin: 0 6px 0 0 }
+}

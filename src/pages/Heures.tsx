@@ -55,11 +55,15 @@ export default function Heures() {
       {equipe.map(m => <option key={m.id} value={m.id}>{m.prenom} {m.nom}</option>)}</select>}
     <div className="nav-sem">
       <button onClick={() => setDebut(new Date(debut.getTime() - 7 * 864e5))}>←</button>
-      <b>Semaine du {debut.toLocaleDateString('fr-FR')}</b>
+      <b>Semaine du {debut.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</b>
       <button onClick={() => setDebut(new Date(debut.getTime() + 7 * 864e5))}>→</button>
     </div>
+    <div className="h-resume">
+      <div><span className="sous">Total de la semaine</span><b>{duree(total)}</b></div>
+      <div className="h-points" aria-label={`${lignes.length} jours remplis sur 5`}>{jours.map((d, i) => <span key={i} className={trouve(d) ? 'ok' : ''} title={JOURS[i]}>{JOURS[i][0]}</span>)}</div>
+    </div>
     <table className="table-heures"><thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Pause (min)</th><th>Repas</th><th>Total</th><th>Statut</th></tr></thead>
-      <tbody>{jours.map((d, i) => { const l = trouve(d); const ro = estPatron && cible === membre!.id; return <tr key={i}>
+      <tbody>{jours.map((d, i) => { const l = trouve(d); const ro = estPatron && cible === membre!.id; return <tr key={i} className={iso(d) === iso(new Date()) ? 'auj' : ''}>
         <td className="h-jour">{JOURS[i]} {d.getDate()}</td>
         <td data-label="Début"><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.debut?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { debut: e.target.value })} /></td>
         <td data-label="Fin"><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.fin?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { fin: e.target.value })} /></td>
@@ -67,9 +71,8 @@ export default function Heures() {
         <td data-label="Repas"><input type="checkbox" disabled={ro} checked={l?.repas ?? false} onChange={e => enregistrer(d, { repas: e.target.checked })} />
           {l?.ticket_chemin && <button className="lien" title="Voir le justificatif" onClick={async () => { const u = await urlImage(l.ticket_chemin!); if (u) window.open(u, '_blank') }}>🧾</button>}</td>
         <td data-label="Total">{l ? duree(l.minutes_travaillees) : '—'}</td>
-        <td data-label="Statut">{l ? (estPatron && !ro ? <button onClick={() => valider(l)}>{l.validation === 'fait' ? 'fait ✓' : 'déc → valider'}</button> : l.validation) : ''}</td>
+        <td data-label="Statut">{l ? (estPatron && !ro ? <button onClick={() => valider(l)}>{l.validation === 'fait' ? 'fait ✓' : 'déc → valider'}</button> : l.validation === 'fait' ? '✅ Validé par le patron' : '⏳ En attente de validation') : ''}</td>
       </tr> })}</tbody></table>
-    <p>Total semaine : <b>{duree(total)}</b></p>
-    {!estPatron && <button className="primaire" disabled={!complet} onClick={semaineComplete}>Envoyer ma semaine au patron</button>}
+    {!estPatron && <button className="primaire h-envoi" disabled={!complet} onClick={semaineComplete}>Envoyer ma semaine au patron</button>}
   </>
 }

@@ -6,7 +6,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import { notifier } from '../lib/push'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
-import { STATUTS_CHANTIER, dateFr } from '../lib/format'
+import { STATUTS_CHANTIER, dateFr, iso } from '../lib/format'
 import type { Chantier, Client, Membre } from '../lib/types'
 
 export default function Chantiers() {
@@ -61,7 +61,11 @@ export default function Chantiers() {
       charger()
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Envoi impossible') } finally { setOccupe(null) }
   }
-  async function statut(id: string, s: string) { await supabase.from('chantiers').update({ statut: s }).eq('id', id); charger() }
+  async function statut(id: string, s: string) {
+    const patch: { statut: string; date_fin?: string } = { statut: s }
+    if (s === 'termine') patch.date_fin = iso(new Date())
+    await supabase.from('chantiers').update(patch).eq('id', id); charger()
+  }
   async function basculer(ch: string, mem: string) {
     if (affectes[ch]?.includes(mem)) await supabase.from('chantier_membres').delete().eq('chantier_id', ch).eq('membre_id', mem)
     else { await supabase.from('chantier_membres').insert({ chantier_id: ch, membre_id: mem }); notifier('affectation', { chantier_id: ch, membre_id: mem }) }
@@ -106,6 +110,8 @@ export default function Chantiers() {
           {ouvert === c.id && <div className="detail-ch">
             <section><h4>Statut</h4>
               <select value={c.statut} onChange={e => statut(c.id, e.target.value)}>{Object.entries(STATUTS_CHANTIER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+              {c.statut !== 'termine' && <button className="primaire" style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'termine')}>✔ Marquer terminé</button>}
+              {c.statut === 'termine' && <button style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_cours')}>Rouvrir le chantier</button>}
               {c.date_debut && <span className="sous"> début {dateFr(c.date_debut)}</span>}</section>
             <section><h4>Équipe</h4>
               <div className="puces" style={{ marginTop: 0 }}>{equipe.length === 0 && <span className="sous">Ajoute des salariés dans « Équipe ».</span>}
