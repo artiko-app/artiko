@@ -8,6 +8,15 @@ import '../landing.css'
 
 const U = 'https://images.unsplash.com/'
 
+function Capture({ f, t, d, large, tel }: { f: string; t: string; d: string; large?: boolean; tel?: boolean }) {
+  return (
+    <figure className={(large ? 'lp-large ' : '') + (tel ? 'lp-tel-fig' : '')}>
+      <img src={`${import.meta.env.BASE_URL}captures/${f}`} alt={t} loading="lazy" />
+      <figcaption><b>{t}</b><span>{d}</span></figcaption>
+    </figure>
+  )
+}
+
 const FONCTIONS = [
   ['🏗️', 'Chantiers', 'Client, adresse, équipe et avancement en pourcentage, pour chaque chantier.'],
   ['📐', 'Plans', 'Tu déposes un plan, tu choisis l\'équipe, elle le télécharge sur son téléphone.'],
@@ -79,18 +88,23 @@ export default function Landing() {
       </section>
 
       <section className="lp-section lp-vue">
-        <p className="lp-kicker">L'APPLI EN VRAI</p>
-        <h2>Un écran pour toi, un autre pour tes salariés.</h2>
+        <p className="lp-kicker">L'APPLI EN IMAGES</p>
+        <h2>Voilà à quoi ça ressemble.</h2>
+
+        <h3 className="lp-vue-titre">Sur ordinateur : toi, le patron</h3>
         <div className="lp-vue-grille">
-          <figure>
-            <img src={`${import.meta.env.BASE_URL}captures/patron-chantiers.png`} alt="Artiko sur ordinateur : la liste des chantiers" loading="lazy" />
-            <figcaption><b>Toi, sur ordinateur</b><span>Tu crées les chantiers, tu choisis l'équipe, tu suis l'avancement.</span></figcaption>
-          </figure>
-          <figure className="lp-vue-tel">
-            <img src={`${import.meta.env.BASE_URL}captures/salarie-accueil.png`} alt="Artiko sur téléphone : le chantier du salarié" loading="lazy" />
-            <figcaption><b>Tes salariés, sur téléphone</b><span>Ils voient leur chantier, l'adresse et les plans.</span></figcaption>
-          </figure>
+          <Capture f="patron-gerer.png" t="Un chantier, tout au même endroit" d="Tu choisis l'équipe, tu déposes les plans, tu vois l'avancement et les photos." large />
+          <Capture f="patron-devis.png" t="Devis et factures" d="Tu transformes un devis en facture en un clic." />
+          <Capture f="patron-equipe.png" t="Ton équipe" d="Tu invites tes salariés. Ils ne voient pas tes prix." />
         </div>
+
+        <h3 className="lp-vue-titre">Sur téléphone : tes salariés</h3>
+        <div className="lp-vue-tels">
+          <Capture f="salarie-accueil.png" t="Mon chantier" d="L'adresse, l'itinéraire, les plans et l'avancement." tel />
+          <Capture f="salarie-planning.png" t="Mon planning" d="Les prochains jours et les chantiers à venir." tel />
+          <Capture f="salarie-heures.png" t="Mes heures" d="La semaine en quelques touches, envoyée au patron." tel />
+        </div>
+
         <div className="lp-cta"><Link className="lp-btn" to="/inscription">Essaie 14 jours gratuitement →</Link></div>
         <p className="lp-note">À partir de {depart}€/mois, sans CB.</p>
       </section>

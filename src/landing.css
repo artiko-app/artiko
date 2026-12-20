@@ -70,3 +70,10 @@
 .lp-vue-tel img { max-width:260px; margin:0 auto; }
 .lp-vue figcaption { padding:14px 4px 4px; display:flex; flex-direction:column; gap:4px; } .lp-vue figcaption span { color:#a3aab6; }
 @media (max-width:900px) { .lp-etapes-gros, .lp-vue-grille { grid-template-columns:1fr; } .lp-bandeau img { height:200px; } }
+
+.lp-vue-titre { margin:40px 0 0; font-size:20px; color:#cbd5e1; }
+.lp-vue-grille { grid-template-columns:1fr 1fr; align-items:start; }
+.lp-vue-grille .lp-large { grid-row:span 2; }
+.lp-vue-tels { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:24px; }
+.lp-vue-tels figure img { max-width:250px; margin:0 auto; border-radius:18px; border:4px solid #1b1d22; }
+@media (max-width:900px) { .lp-vue-grille, .lp-vue-tels { grid-template-columns:1fr; } .lp-vue-grille .lp-large { grid-row:auto; } }
