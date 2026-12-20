@@ -23,6 +23,6 @@ export default function AbonnementPage() {
       {courant && <> Vous avez <b>{nb}</b> salarié(s) : palier <b>{courant.nom}</b>.</>}</p>}
     <p className="sous">Toutes les fonctionnalités sont dans tous les paliers. Le palier change tout seul selon votre nombre de salariés.</p>
     <Tarifs plans={plans} actuel={abo?.plan_code} />
-    <p className="sous">Le paiement en ligne (Stripe) est à connecter : voir le README.</p>
+    <p className="sous">Pendant l’essai gratuit, rien n’est débité. Le paiement en ligne sera proposé avant la fin de l’essai.</p>
   </>
 }

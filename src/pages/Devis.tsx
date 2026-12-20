@@ -12,6 +12,7 @@ import { useDialogues } from '../lib/dialogues'
 
 const vide: Ligne = { designation: '', quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }
 const STATUTS = ['envoye', 'accepte', 'refuse', 'paye', 'annule']
+const LIB_STATUT: Record<string, string> = { envoye: '📤 Envoyé', accepte: '✅ Accepté', refuse: '❌ Refusé', paye: '💶 Payé', annule: '🚫 Annulé', brouillon: 'Brouillon' }
 
 export default function Devis() {
   const { confirmer } = useDialogues()
@@ -114,7 +115,7 @@ export default function Devis() {
         {d.emis_le && d.type === 'devis' && <button onClick={() => action('devis_vers_facture', { p_devis: d.id })}>→ Facture</button>}
         {d.emis_le && d.type === 'facture' && <button onClick={() => action('creer_avoir', { p_facture: d.id })}>Créer un avoir</button>}
         {d.emis_le && d.type !== 'avoir' && <select value={d.statut} onChange={e => statut(d.id, e.target.value)}>
-          {[d.statut, ...STATUTS.filter(s => s !== d.statut)].map(s => <option key={s}>{s}</option>)}</select>}
+          {[d.statut, ...STATUTS.filter(s => s !== d.statut)].map(s => <option key={s} value={s}>{LIB_STATUT[s] ?? s}</option>)}</select>}
       </div>
     </div>)}
   </>

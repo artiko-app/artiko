@@ -116,7 +116,7 @@ export default function Chantiers() {
             <div className="sous">{[c.clients?.nom, c.ville].filter(Boolean).join(' · ') || 'Client et ville à compléter'}</div>
             <div className="av-ligne"><div className="barre"><div style={{ width: p + '%' }} /></div><b>{p} %</b></div>
             <div className="pied-ch">
-              <div className="avatars">{equipeC.length === 0 ? <span className="sous">Personne affecté</span> : equipeC.map(m => <span key={m.id} title={`${m.prenom} ${m.nom}`}>{initiales(m)}</span>)}</div>
+              <div className="avatars">{equipeC.length === 0 ? <span className="sous">Aucun salarié affecté</span> : equipeC.map(m => <span key={m.id} title={`${m.prenom} ${m.nom}`}>{initiales(m)}</span>)}</div>
               <button onClick={() => setOuvert(ouvert === c.id ? null : c.id)}>{ouvert === c.id ? 'Fermer' : 'Gérer'}</button>
             </div>
           </div>
