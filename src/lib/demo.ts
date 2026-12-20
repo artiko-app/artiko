@@ -257,6 +257,7 @@ export function creerClientDemo() {
     from: (t: string) => new Requete(t), rpc: async (n: string, a: Row = {}) => rpc(n, a),
     storage: { from: () => ({
       upload: async (chemin: string, blob: Blob) => { fichiersDemo.set(chemin, URL.createObjectURL(blob)); return { data: { path: chemin }, error: null } },
+      remove: async (chemins: string[]) => { chemins.forEach(c => fichiersDemo.delete(c)); return { data: null, error: null } },
       createSignedUrl: async (chemin: string) => fichiersDemo.has(chemin) ? { data: { signedUrl: fichiersDemo.get(chemin)! }, error: null } : { data: null, error: { message: 'Fichier indisponible en démo (il disparaît au rechargement)' } } }) },
     auth: {
       getSession: async () => ({ data: { session: etat.session ? { user: { id: etat.session, email: etat.users.find(u => u.id === etat.session)?.email } } : null } }),

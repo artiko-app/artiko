@@ -1,4 +1,5 @@
 import Photos from '../components/Photos'
+import Plans from '../components/Plans'
 import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -12,6 +13,7 @@ export default function Chantiers() {
   const [equipe, setEquipe] = useState<Membre[]>([])
   const [affectes, setAffectes] = useState<Record<string, string[]>>({})
   const [f, setF] = useState({ nom: '', client_id: '', ville: '', date_debut: '' })
+  const [plansDe, setPlansDe] = useState<string | null>(null)
   const [photosDe, setPhotosDe] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
 
@@ -60,11 +62,13 @@ export default function Chantiers() {
           {Object.entries(STATUTS_CHANTIER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>
+      <div className="sous">Équipe du chantier : clique sur un nom pour l'affecter ou le retirer. Seuls les salariés affectés voient le chantier et ses plans.</div>
       <div className="puces">{equipe.length === 0 && <span className="sous">Ajoutez des salariés dans « Équipe » pour les affecter.</span>}
         {equipe.map(m => <button key={m.id} className={'puce' + (affectes[c.id]?.includes(m.id) ? ' on' : '')} onClick={() => basculer(c.id, m.id)}>
           {m.prenom} {m.nom}</button>)}
       </div>
-      <p><button className="lien" onClick={() => setPhotosDe(photosDe === c.id ? null : c.id)}>{photosDe === c.id ? 'Masquer les photos' : '📷 Photos du chantier'}</button></p>
+      <p><button className="lien" onClick={() => setPlansDe(plansDe === c.id ? null : c.id)}>{plansDe === c.id ? 'Masquer les plans' : '📎 Plans et documents'}</button> · <button className="lien" onClick={() => setPhotosDe(photosDe === c.id ? null : c.id)}>{photosDe === c.id ? 'Masquer les photos' : '📷 Photos du chantier'}</button></p>
+      {plansDe === c.id && <Plans chantierId={c.id} entrepriseId={entreprise!.id} />}
       {photosDe === c.id && <Photos chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre?.id} ajout />}
     </div>)}
   </>
