@@ -9,7 +9,7 @@ export const SOCIETE = {
   adresse: '',
   tva: '',
   directeur: '',
-  email: '',
+  email: 'contact@artikoapp.fr',
   telephone: '',
   derniereMiseAJour: '20 décembre 2026',
 }
