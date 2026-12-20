@@ -42,6 +42,8 @@ export default function App() {
   const navigate = useNavigate()
   const lieu = useLocation()
   const [menu, setMenu] = useState(false)
+  // Pastilles rouges du patron : demandes d'absence, matériel à traiter, semaines d'heures envoyées
+  const [pastilles, setPastilles] = useState<Record<string, number>>({})
   useEffect(() => { setMenu(false) }, [lieu.pathname])
   // à chaque connexion / déconnexion on repart de l'accueil
   useEffect(() => { if (!session && /^\/(rejoindre|installer)/.test(window.location.pathname)) return; navigate('/', { replace: true }) }, [session?.user?.id])
@@ -62,6 +64,30 @@ export default function App() {
     if (!membre?.chef_id) { setChef(undefined); return }
     supabase.from('membres').select('prenom, nom').eq('id', membre.chef_id).maybeSingle().then(({ data }) => setChef(data ? `${(data as { prenom: string }).prenom} ${(data as { nom: string }).nom}` : undefined))
   }, [membre?.chef_id])
+  const idEnt = entreprise?.id
+  useEffect(() => {
+    if (!estPatron || !idEnt) { setPastilles({}); return }
+    let vivant = true
+    const rafraichir = async () => {
+      const [a, m, h] = await Promise.all([
+        supabase.from('absences').select('id').eq('statut', 'demande'),
+        supabase.from('materiel_signalements').select('id').eq('traite', false),
+        supabase.from('notifications').select('id').eq('lue', false).eq('titre', "Semaine d'heures complète"),
+      ])
+      if (!vivant) return
+      const p = { '/absences': a.data?.length ?? 0, '/materiel': m.data?.length ?? 0, '/heures': h.data?.length ?? 0 }
+      setPastilles(p)
+      try { const t = p['/absences'] + p['/materiel'] + p['/heures']; const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }; if (t > 0) nav.setAppBadge?.(t); else nav.clearAppBadge?.() } catch { /* rien */ }
+    }
+    rafraichir()
+    const t = setInterval(rafraichir, 30000)
+    window.addEventListener('focus', rafraichir)
+    // Le patron qui ouvre la page Heures a vu les semaines envoyées
+    let vu: ReturnType<typeof setTimeout> | undefined
+    if (lieu.pathname === '/heures') vu = setTimeout(async () => { await supabase.from('notifications').update({ lue: true }).eq('lue', false).eq('titre', "Semaine d'heures complète"); rafraichir() }, 2500)
+    return () => { vivant = false; clearInterval(t); window.removeEventListener('focus', rafraichir); if (vu) clearTimeout(vu) }
+  }, [estPatron, idEnt, lieu.pathname])
+  const totalPastilles = Object.values(pastilles).reduce((a, b) => a + b, 0)
   if (chargement) return <div className="centre">Chargement…</div>
   if (!session && appareilSalarie()) return (
     <Routes>
@@ -105,7 +131,7 @@ export default function App() {
         <MenuProfil membre={membre} entreprise={entreprise.nom} chef={chef} />
       </header>}
       {estPatron && <header className="haut-patron">
-        <button className="burger" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>☰</button>
+        <button className="burger" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>☰{totalPastilles > 0 && <i className="point-rouge" />}</button>
         <b className="logo-a" aria-label="Artiko">A</b><span>{entreprise.nom}</span>
       </header>}
       {estPatron && menu && <div className="voile" onClick={() => setMenu(false)} />}
@@ -113,13 +139,13 @@ export default function App() {
         {estPatron && <button className="fermer" aria-label="Fermer le menu" onClick={() => setMenu(false)}>✕</button>}
         <div className="logo">Artiko</div>
         <div className="ent">{entreprise.nom}</div>
-        <nav>{liens.map(([to, nom]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenu(false)}>{nom}</NavLink>)}</nav>
+        <nav>{liens.map(([to, nom]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenu(false)}>{nom}{pastilles[to] > 0 && <i className="pastille-rouge" aria-label={`${pastilles[to]} à traiter`}>{pastilles[to]}</i>}</NavLink>)}</nav>
         <div className="pied-legal"><NavLink to="/cgv">CGV</NavLink> · <NavLink to="/confidentialite">Confidentialité</NavLink> · <NavLink to="/mentions-legales">Mentions</NavLink></div>
         <button className="lien" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </aside>
       {estPatron && <nav className="onglets-patron" aria-label="Raccourcis">
         {([['/', '🏠', 'Accueil'], ['/chantiers', '🏗️', 'Chantiers'], ['/devis', '🧾', 'Devis'], ['/equipe', '👥', 'Équipe']] as const).map(([to, ic, nom]) => <NavLink key={to} to={to} end={to === '/'}><span>{ic}</span>{nom}</NavLink>)}
-        <button onClick={() => setMenu(true)}><span>☰</span>Menu</button>
+        <button onClick={() => setMenu(true)}><span>☰</span>Menu{totalPastilles > 0 && <i className="pastille-rouge coin">{totalPastilles}</i>}</button>
       </nav>}
       <main>
         {!estPatron && <InstallerAppli />}
