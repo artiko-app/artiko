@@ -4,7 +4,7 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v6'
+const CLE = 'artiko-demo-v7'
 const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
   'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement']
@@ -38,7 +38,9 @@ function seed(): Etat {
     t.membres.push({ id, entreprise_id: E, user_id, role, prenom, nom, poste, email: user_id ? (role === 'patron' ? 'patron@demo.artiko.fr' : 'salarie@demo.artiko.fr') : null, actif: true, created_at: now() })
   m(P, 'u-patron', 'patron', 'Jean', 'Dupont', null); m(K, 'u-sal', 'salarie', 'Karim', 'Benali', 'Carreleur')
   m(L, null, 'salarie', 'Lucas', 'Martin', 'Plaquiste'); m(T, null, 'salarie', 'Thomas', 'Leroy', 'Maçon')
-  Object.assign(t.membres.find(x => x.id === K)!, { fonction: 'chef', chef_id: null }); Object.assign(t.membres.find(x => x.id === L)!, { fonction: 'ouvrier', chef_id: K }); Object.assign(t.membres.find(x => x.id === T)!, { fonction: 'ouvrier', chef_id: null })
+  Object.assign(t.membres.find(x => x.id === K)!, { fonction: 'chef', chef_id: null }); Object.assign(t.membres.find(x => x.id === L)!, { fonction: 'ouvrier', chef_id: K }); Object.assign(t.membres.find(x => x.id === T)!, { fonction: 'ouvrier', chef_id: 'mem-samir' })
+  m('mem-samir', null, 'salarie', 'Samir', 'Haddad', 'Chef de chantier'); Object.assign(t.membres.find(x => x.id === 'mem-samir')!, { fonction: 'chef', chef_id: null })
+  m('mem-leo', null, 'salarie', 'Léo', 'Bernard', 'Aide maçon'); Object.assign(t.membres.find(x => x.id === 'mem-leo')!, { fonction: 'interimaire', chef_id: 'mem-samir' })
   const c = (id: string, nom: string, type: string, ville: string, email: string, tel: string, plus: Row = {}) =>
     t.clients.push({ id, entreprise_id: E, nom, type, ville, email, telephone: tel, pays: 'FR', created_at: now(), ...plus })
   c('cl1', 'Mme Lefèvre', 'particulier', 'Ancenis', 'lefevre@exemple.fr', '06 12 34 56 78', { adresse: '3 rue des Roses', code_postal: '44150' })
@@ -50,7 +52,11 @@ function seed(): Etat {
   ch('ch1', 'Rénovation salle de bain', 'cl1', 'Ancenis', 'en_cours', iso(lu))
   ch('ch2', 'Extension maison', 'cl3', 'Riaillé', 'a_planifier', iso(new Date(lu.getTime() + 21 * 864e5)))
   ch('ch3', 'Ravalement de façade', 'cl2', 'Nantes', 'en_cours', iso(new Date(lu.getTime() - 14 * 864e5)))
-  ;[['ch1', K], ['ch1', L], ['ch3', K], ['ch3', T]].forEach(([chantier_id, membre_id]) => t.chantier_membres.push({ chantier_id, membre_id }))
+  ;[['ch1', K], ['ch1', L], ['ch3', K], ['ch3', T], ['ch3', 'mem-samir'], ['ch3', 'mem-leo']].forEach(([chantier_id, membre_id]) => t.chantier_membres.push({ chantier_id, membre_id }))
+  const av = (id: string, chantier_id: string, membre_id: string, pourcentage: number, commentaire: string, jours: number) =>
+    t.chantier_avancement.push({ id, entreprise_id: E, chantier_id, membre_id, pourcentage, commentaire, created_at: new Date(Date.now() - jours * 864e5).toISOString() })
+  av('av1', 'ch1', K, 30, 'Démolition faite, plomberie en cours', 4); av('av2', 'ch1', K, 60, 'Cloisons posées, carrelage demain', 1)
+  av('av3', 'ch3', 'mem-samir', 40, 'Façade nord enduite, échafaudage à déplacer', 2)
   for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (i > 0 && d.getDay() % 6 === 0) continue
     t.planning.push({ id: uid(), entreprise_id: E, chantier_id: i % 3 === 2 ? 'ch3' : 'ch1', membre_id: K, jour: iso(d), note: null }) }
   t.documents.push({ id: 'd1', entreprise_id: E, type: 'devis', numero: 'DEV-2026-0001', emis_le: now(), nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, client_id: 'cl1', chantier_id: 'ch1', statut: 'accepte', date_emission: iso(new Date(lu.getTime() - 20 * 864e5)), objet: 'Salle de bain complète', created_at: now() })
