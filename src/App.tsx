@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { configOk, modeDemo, supabase } from './lib/supabase'
 import { reinitialiserDemo } from './lib/demo'
 import { useSession } from './lib/session'
@@ -25,6 +25,9 @@ import InstallerAppli from './components/InstallerAppli'
 export default function App() {
   const { session, chargement, membre, entreprise, estPatron } = useSession()
   const [actif, setActif] = useState(true)
+  const navigate = useNavigate()
+  // à chaque connexion / déconnexion on repart de l'accueil
+  useEffect(() => { navigate('/', { replace: true }) }, [session?.user?.id])
   useEffect(() => {
     if (!entreprise) return
     supabase.rpc('abonnement_actif', { p_entreprise: entreprise.id }).then(({ data }) => setActif(data !== false))
@@ -54,12 +57,14 @@ export default function App() {
     ? [['/', 'Tableau de bord'], ['/clients', 'Clients'], ['/chantiers', 'Chantiers'], ['/devis', 'Devis & factures'],
        ['/equipe', 'Équipe'], ['/heures', 'Heures'], ['/absences', 'Absences'], ['/materiel', 'Matériel'], ['/comptabilite', 'Comptabilité'], ['/entreprise', 'Mon entreprise'], ['/abonnement', 'Abonnement']]
     : [['/', 'Ma journée'], ['/planning', 'Mon planning'], ['/heures', 'Mes heures'], ['/absences', 'Mes absences'], ['/materiel', 'Matériel manquant']]
+  const onglets: [string, string, string][] = [['/', '🏠', 'Accueil'], ['/planning', '📅', 'Planning'], ['/heures', '⏱️', 'Heures'], ['/absences', '🌴', 'Absences'], ['/materiel', '🧰', 'Matériel']]
 
   return (
     <>
     {modeDemo && <div className="bandeau-demo">Version de démonstration : les données restent dans ce navigateur. <button className="lien" onClick={reinitialiserDemo}>Réinitialiser</button></div>}
     {!actif && <div className="bandeau-lecture">Essai terminé ou abonnement inactif : votre espace est en lecture seule. {estPatron ? <NavLink to="/abonnement">Choisir un abonnement</NavLink> : 'Prévenez votre patron.'}</div>}
-    <div className="app">
+    <div className={'app' + (estPatron ? '' : ' app-salarie')}>
+      {!estPatron && <header className="haut-appli"><b>Artiko</b><span>{entreprise.nom}</span><button className="lien" onClick={() => supabase.auth.signOut()}>Quitter</button></header>}
       <aside>
         <div className="logo">Artiko</div>
         <div className="ent">{entreprise.nom}</div>
@@ -89,6 +94,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
+      {!estPatron && <nav className="onglets">{onglets.map(([to, ico, nom]) => <NavLink key={to} to={to} end={to === '/'}><span>{ico}</span>{nom}</NavLink>)}</nav>}
     </div>
     </>
   )
