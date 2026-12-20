@@ -52,10 +52,14 @@ export default function Devis() {
   }
   async function emettre(d: Document) {
     setMsg('')
+    const quoi = d.type === 'devis' ? 'ce devis' : d.type === 'avoir' ? 'cet avoir' : 'cette facture'
+    const qui = [d.clients?.nom, d.objet].filter(Boolean).join(' · ')
+    let texte = `Émettre ${quoi}${qui ? ` (${qui})` : ''} ?\n\nIl recevra un numéro et ne pourra plus être modifié.${d.type === 'devis' ? '' : ' Pour le corriger, il faudra créer un avoir.'}`
     if (d.type !== 'devis') {
       const m = manques(await chargerEntree(d))
-      if (m.length && !confirm(`Pour la facture électronique, il manque : ${m.join(', ')}.\n\nUne fois émise, la facture ne peut plus être modifiée (seulement corrigée par un avoir).\nÉmettre quand même ?`)) return
+      if (m.length) texte += `\n\n⚠️ Pour la facture électronique, il manque : ${m.join(', ')}.`
     }
+    if (!confirm(texte)) return
     await action('emettre_document', { p_id: d.id })
   }
   async function supprimer(d: Document) {
