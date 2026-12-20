@@ -98,6 +98,17 @@ export default function Comptabilite() {
     } catch (e) { setMsg((e as Error).message) }
   }
 
+  async function toutExporter() {
+    setMsg('')
+    const tables = ['clients', 'chantiers', 'documents', 'document_lignes', 'membres', 'heures_jours', 'materiel_signalements', 'planning']
+    const sortie: Record<string, unknown> = { export_le: new Date().toISOString(), entreprise: entreprise!.nom }
+    for (const t of tables) {
+      const r = await supabase.from(t).select('*'); if (r.error) return setMsg(`${t} : ${r.error.message}`)
+      sortie[t] = r.data
+    }
+    telecharger(`artiko-export-complet-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(sortie, null, 2), 'application/json;charset=utf-8')
+  }
+
   return <>
     <h1>Comptabilité</h1>
     <p className="sous">Exports à envoyer à ton comptable ou à importer dans ton logiciel (Pennylane, Indy, Tiime, Sage, EBP…). Fichiers lisibles directement dans Excel.</p>
@@ -112,6 +123,9 @@ export default function Comptabilite() {
     <div className="bloc"><h2>Écritures de ventes au format FEC</h2>
       <p className="sous">18 colonnes officielles, séparateur tabulation, dates AAAAMMJJ. Comptes par défaut : 411 clients, 706 prestations, 44571x TVA collectée. Ton comptable peut les remapper.</p>
       <button className="primaire" onClick={fec}>Télécharger le fichier FEC</button></div>
+    <div className="bloc"><h2>Toutes mes données</h2>
+      <p className="sous">Un seul fichier avec tes clients, chantiers, devis, factures, lignes, équipe et heures. Tu peux le demander à tout moment, même si ton abonnement est inactif.</p>
+      <button onClick={toutExporter}>Exporter toutes mes données</button></div>
     <p className="sous">Ces exports reprennent les ventes. Le FEC officiel complet (achats, banque, paie) est produit par ton logiciel de comptabilité.</p>
   </>
 }

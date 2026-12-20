@@ -190,6 +190,7 @@ class Requete implements PromiseLike<any> {
 
 function rpc(nom: string, a: Row) {
   const u = etat.users.find(x => x.id === etat.session); if (!u) return { data: null, error: { message: 'Non connecté' } }
+  if (nom === 'abonnement_actif') return { data: true, error: null }
   if (nom === 'creer_entreprise') {
     const E = uid(); etat.t.entreprises.push({ id: E, nom: a.p_nom, created_at: now() })
     etat.t.abonnements.push({ entreprise_id: E, plan_code: 'palier_1', periodicite: 'mensuel', statut: 'essai', essai_fin: new Date(Date.now() + 14 * 864e5).toISOString() })

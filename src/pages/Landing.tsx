@@ -96,7 +96,7 @@ export default function Landing() {
         <div className="lp-cta"><Link className="lp-btn" to="/inscription">Créer mon espace →</Link><Link className="lp-btn lp-sec" to="/connexion">Me connecter</Link></div>
       </section>
 
-      <footer className="lp-footer"><b className="lp-logo">Artiko</b><span>© 2026 Artiko</span></footer>
+      <footer className="lp-footer"><b className="lp-logo">Artiko</b><span>© 2026 Artiko · <Link to="/cgv">CGV</Link> · <Link to="/confidentialite">Confidentialité</Link> · <Link to="/mentions-legales">Mentions légales</Link></span></footer>
     </div>
   )
 }

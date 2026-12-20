@@ -16,9 +16,16 @@ import Planning from './pages/Planning'
 import Abonnement from './pages/Abonnement'
 import Entreprise from './pages/Entreprise'
 import Comptabilite from './pages/Comptabilite'
+import { Cgv, Confidentialite, Mentions } from './pages/Legal'
+import { useEffect, useState } from 'react'
 
 export default function App() {
   const { session, chargement, membre, entreprise, estPatron } = useSession()
+  const [actif, setActif] = useState(true)
+  useEffect(() => {
+    if (!entreprise) return
+    supabase.rpc('abonnement_actif', { p_entreprise: entreprise.id }).then(({ data }) => setActif(data !== false))
+  }, [entreprise?.id])
 
   if (!configOk) return (
     <div className="centre"><div className="carte">
@@ -32,6 +39,9 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/connexion" element={<Auth mode="connexion" />} />
       <Route path="/inscription" element={<Auth mode="inscription" />} />
+      <Route path="/mentions-legales" element={<Mentions />} />
+      <Route path="/confidentialite" element={<Confidentialite />} />
+      <Route path="/cgv" element={<Cgv />} />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   )
@@ -45,11 +55,13 @@ export default function App() {
   return (
     <>
     {modeDemo && <div className="bandeau-demo">Version de démonstration : les données restent dans ce navigateur. <button className="lien" onClick={reinitialiserDemo}>Réinitialiser</button></div>}
+    {!actif && <div className="bandeau-lecture">Essai terminé ou abonnement inactif : votre espace est en lecture seule. {estPatron ? <NavLink to="/abonnement">Choisir un abonnement</NavLink> : 'Prévenez votre patron.'}</div>}
     <div className="app">
       <aside>
         <div className="logo">Artiko</div>
         <div className="ent">{entreprise.nom}</div>
         <nav>{liens.map(([to, nom]) => <NavLink key={to} to={to} end={to === '/'}>{nom}</NavLink>)}</nav>
+        <div className="pied-legal"><NavLink to="/cgv">CGV</NavLink> · <NavLink to="/confidentialite">Confidentialité</NavLink> · <NavLink to="/mentions-legales">Mentions</NavLink></div>
         <button className="lien" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </aside>
       <main>
@@ -66,6 +78,9 @@ export default function App() {
           </> : <Route path="/" element={<Planning />} />}
           <Route path="/heures" element={<Heures />} />
           <Route path="/materiel" element={<Materiel />} />
+          <Route path="/mentions-legales" element={<Mentions />} />
+          <Route path="/confidentialite" element={<Confidentialite />} />
+          <Route path="/cgv" element={<Cgv />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
