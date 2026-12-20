@@ -54,6 +54,12 @@ Deno.serve(async (req) => {
     if (evenement === 'cle') return rep({ publicKey: cles.public_key })
     webpush.setVapidDetails('mailto:contact@artikoapp.fr', cles.public_key, cles.private_key)
 
+    // Le patron, et les assistants qui ont le droit sur ce sujet
+    const gestionnaires = async (entreprise_id: string, module: string) => {
+      const { data } = await admin.from('membres').select('user_id, email, role, droits').eq('entreprise_id', entreprise_id).in('role', ['patron', 'assistant']).eq('actif', true)
+      return (data ?? []).filter(m => m.role === 'patron' || (m.droits ?? []).includes(module)).map(m => ({ user_id: m.user_id as string | null, email: m.email as string | null }))
+    }
+
     // Qui prévenir, et quoi dire
     let destinataires: { user_id: string | null; email: string | null }[] = []
     let titre = '', texte = '', url = '/', bouton = 'Ouvrir Artiko', avecMail = true
@@ -67,7 +73,7 @@ Deno.serve(async (req) => {
       const { data: moiMembre } = await db.from('membres').select('id, role, prenom').eq('user_id', moi.id).eq('entreprise_id', ch.entreprise_id).eq('actif', true).maybeSingle()
       if (!moiMembre) return rep({ erreur: 'Accès refusé.' }, 403)
       if (evenement === 'affectation') {
-        if (moiMembre.role !== 'patron') return rep({ erreur: 'Accès refusé.' }, 403)
+        if (!['patron', 'assistant'].includes(moiMembre.role)) return rep({ erreur: 'Accès refusé.' }, 403)
         const { data: aff } = await admin.from('chantier_membres').select('membre_id').eq('chantier_id', ch.id).eq('membre_id', membre_id).maybeSingle()
         if (!aff) return rep({ erreur: 'Salarié non affecté.' }, 400)
         const { data: m } = await admin.from('membres').select('user_id, email, actif').eq('id', membre_id).maybeSingle()
@@ -78,8 +84,7 @@ Deno.serve(async (req) => {
         const { data: av } = await admin.from('chantier_avancement').select('pourcentage, membre_id, created_at').eq('chantier_id', ch.id).order('created_at', { ascending: false }).limit(1).maybeSingle()
         if (!av) return rep({ ok: true, envoyes: 0 })
         const { data: auteur } = await admin.from('membres').select('prenom').eq('id', av.membre_id).maybeSingle()
-        const { data: patrons } = await admin.from('membres').select('user_id, email').eq('entreprise_id', ch.entreprise_id).eq('role', 'patron').eq('actif', true)
-        destinataires = (patrons ?? []).filter(p => p.user_id !== moi.id).map(p => ({ user_id: p.user_id, email: p.email }))
+        destinataires = (await gestionnaires(ch.entreprise_id, 'chantiers')).filter(p => p.user_id !== moi.id)
         titre = `${ch.nom} : ${av.pourcentage} %`; texte = `${auteur?.prenom ?? 'Un salarié'} a mis à jour l'avancement du chantier « ${ch.nom} » : ${av.pourcentage} %.`
         url = '/chantiers'
       }
@@ -99,13 +104,12 @@ Deno.serve(async (req) => {
       url = '/absences'
       if (evenement === 'absence_demande') {
         if (moiMembre.id !== ab.membre_id || ab.statut !== 'demande') return rep({ erreur: 'Accès refusé.' }, 403)
-        const { data: patrons } = await admin.from('membres').select('user_id, email').eq('entreprise_id', ab.entreprise_id).eq('role', 'patron').eq('actif', true)
-        destinataires = (patrons ?? []).map(p => ({ user_id: p.user_id, email: p.email }))
+        destinataires = await gestionnaires(ab.entreprise_id, 'absences')
         titre = ab.type === 'conge' ? 'Demande de congé' : 'Absence signalée'
         texte = `${sal?.prenom ?? ''} ${sal?.nom ?? ''} : ${genre} ${quand}${ab.motif ? ` (${ab.motif})` : ''}. À accepter ou refuser.`.trim()
         bouton = 'Répondre à la demande'
       } else {
-        if (moiMembre.role !== 'patron' || ab.statut === 'demande') return rep({ erreur: 'Accès refusé.' }, 403)
+        if (!['patron', 'assistant'].includes(moiMembre.role) || ab.statut === 'demande') return rep({ erreur: 'Accès refusé.' }, 403)
         destinataires = [{ user_id: sal?.user_id ?? null, email: sal?.email ?? null }]
         titre = ab.statut === 'accepte' ? 'Demande acceptée' : 'Demande refusée'
         texte = `Ton ${genre} ${quand} est ${ab.statut === 'accepte' ? 'accepté' : 'refusé'}.`
