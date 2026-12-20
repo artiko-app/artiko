@@ -18,6 +18,7 @@ import Entreprise from './pages/Entreprise'
 import Comptabilite from './pages/Comptabilite'
 import { Cgv, Confidentialite, Mentions } from './pages/Legal'
 import { useEffect, useState } from 'react'
+import Journee from './pages/Journee'
 
 export default function App() {
   const { session, chargement, membre, entreprise, estPatron } = useSession()
@@ -50,7 +51,7 @@ export default function App() {
   const liens = estPatron
     ? [['/', 'Tableau de bord'], ['/clients', 'Clients'], ['/chantiers', 'Chantiers'], ['/devis', 'Devis & factures'],
        ['/equipe', 'Équipe'], ['/heures', 'Heures'], ['/materiel', 'Matériel'], ['/comptabilite', 'Comptabilité'], ['/entreprise', 'Mon entreprise'], ['/abonnement', 'Abonnement']]
-    : [['/', 'Mon planning'], ['/heures', 'Mes heures'], ['/materiel', 'Matériel manquant']]
+    : [['/', 'Ma journée'], ['/planning', 'Mon planning'], ['/heures', 'Mes heures'], ['/materiel', 'Matériel manquant']]
 
   return (
     <>
@@ -75,7 +76,7 @@ export default function App() {
             <Route path="/abonnement" element={<Abonnement />} />
             <Route path="/comptabilite" element={<Comptabilite />} />
             <Route path="/entreprise" element={<Entreprise />} />
-          </> : <Route path="/" element={<Planning />} />}
+          </> : <><Route path="/" element={<Journee />} /><Route path="/planning" element={<Planning />} /></>}
           <Route path="/heures" element={<Heures />} />
           <Route path="/materiel" element={<Materiel />} />
           <Route path="/mentions-legales" element={<Mentions />} />
