@@ -7,13 +7,16 @@ import { notifier } from '../lib/push'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { STATUTS_CHANTIER, dateFr, iso } from '../lib/format'
-import type { Chantier, Client, Membre } from '../lib/types'
+import type { Chantier, Client, Equipe, Membre } from '../lib/types'
 
 export default function Chantiers() {
   const { entreprise, membre } = useSession()
   const [liste, setListe] = useState<Chantier[]>([])
   const [clients, setClients] = useState<Client[]>([])
   const [equipe, setEquipe] = useState<Membre[]>([])
+  const [equipes, setEquipes] = useState<Equipe[]>([])
+  // Affectations : on modifie un brouillon, rien n'est enregistré ni envoyé avant « Valider »
+  const [edition, setEdition] = useState<string | null>(null); const [brouillon, setBrouillon] = useState<string[]>([]); const [fait, setFait] = useState<{ id: string; n: number } | null>(null)
   const [affectes, setAffectes] = useState<Record<string, string[]>>({})
   const [f, setF] = useState({ nom: '', client_id: '', ville: '', date_debut: '' })
   const [ouvert, setOuvert] = useState<string | null>(null)
@@ -27,6 +30,7 @@ export default function Chantiers() {
     setListe(((await supabase.from('chantiers').select('*, clients(nom)').order('created_at', { ascending: false })).data ?? []) as Chantier[])
     setClients(((await supabase.from('clients').select('*').order('nom')).data ?? []) as Client[])
     setEquipe(((await supabase.from('membres').select('*').eq('role', 'salarie').eq('actif', true)).data ?? []) as Membre[])
+    setEquipes(((await supabase.from('equipes').select('*').order('created_at')).data ?? []) as Equipe[])
     const { data } = await supabase.from('chantier_membres').select('chantier_id, membre_id')
     const m: Record<string, string[]> = {}
     ;(data ?? []).forEach(r => { (m[r.chantier_id] ??= []).push(r.membre_id) })
@@ -66,10 +70,19 @@ export default function Chantiers() {
     if (s === 'termine') patch.date_fin = iso(new Date())
     await supabase.from('chantiers').update(patch).eq('id', id); charger()
   }
-  async function basculer(ch: string, mem: string) {
-    if (affectes[ch]?.includes(mem)) await supabase.from('chantier_membres').delete().eq('chantier_id', ch).eq('membre_id', mem)
-    else { await supabase.from('chantier_membres').insert({ chantier_id: ch, membre_id: mem }); notifier('affectation', { chantier_id: ch, membre_id: mem }) }
-    charger()
+  function modifier(ch: string) { setEdition(ch); setBrouillon(affectes[ch] ?? []); setFait(null) }
+  const basculer = (mem: string) => setBrouillon(b => b.includes(mem) ? b.filter(x => x !== mem) : [...b, mem])
+  function basculerEquipe(eqId: string) {
+    const ids = equipe.filter(m => m.equipe_id === eqId).map(m => m.id)
+    setBrouillon(b => ids.every(i => b.includes(i)) ? b.filter(x => !ids.includes(x)) : [...new Set([...b, ...ids])])
+  }
+  async function valider(ch: string) {
+    const avant = affectes[ch] ?? []
+    const ajoutes = brouillon.filter(x => !avant.includes(x)); const retires = avant.filter(x => !brouillon.includes(x))
+    for (const m of retires) await supabase.from('chantier_membres').delete().eq('chantier_id', ch).eq('membre_id', m)
+    for (const m of ajoutes) { const { error } = await supabase.from('chantier_membres').insert({ chantier_id: ch, membre_id: m }); if (error) { setMsg(error.message); return } }
+    for (const m of ajoutes) notifier('affectation', { chantier_id: ch, membre_id: m })
+    setEdition(null); setFait({ id: ch, n: ajoutes.length }); charger()
   }
 
   const initiales = (m: Membre) => ((m.prenom?.[0] ?? '') + (m.nom?.[0] ?? '')).toUpperCase()
@@ -113,10 +126,30 @@ export default function Chantiers() {
               {c.statut !== 'termine' && <button className="primaire" style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'termine')}>✔ Marquer terminé</button>}
               {c.statut === 'termine' && <button style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_cours')}>Rouvrir le chantier</button>}
               {c.date_debut && <span className="sous"> début {dateFr(c.date_debut)}</span>}</section>
-            <section><h4>Équipe</h4>
-              <div className="puces" style={{ marginTop: 0 }}>{equipe.length === 0 && <span className="sous">Ajoute des salariés dans « Équipe ».</span>}
-                {equipe.map(m => <button key={m.id} className={'puce' + (affectes[c.id]?.includes(m.id) ? ' on' : '')} onClick={() => basculer(c.id, m.id)}>{m.prenom} {m.nom}</button>)}</div>
-              <div className="sous">Clique pour affecter ou retirer. Seuls les affectés voient le chantier.</div></section>
+            <section><h4>Qui travaille dessus</h4>
+              {edition !== c.id ? <>
+                <div className="puces" style={{ marginTop: 0 }}>{equipeC.length === 0 && <span className="sous">Personne pour l’instant.</span>}
+                  {equipeC.map(m => <span key={m.id} className="puce on fixe">{m.prenom} {m.nom}</span>)}</div>
+                <p><button onClick={() => modifier(c.id)}>✏️ Modifier</button> {fait?.id === c.id && <span className="ok">✅ Enregistré{fait.n > 0 ? ` · ${fait.n} salarié${fait.n > 1 ? 's' : ''} prévenu${fait.n > 1 ? 's' : ''}` : ''}</span>}</p>
+              </> : (() => {
+                const avant = affectes[c.id] ?? []
+                const ajoutes = equipe.filter(m => brouillon.includes(m.id) && !avant.includes(m.id)); const retires = equipe.filter(m => avant.includes(m.id) && !brouillon.includes(m.id))
+                const nom = (l: Membre[]) => l.map(m => m.prenom).join(', ')
+                return <>
+                  {equipes.length > 0 && <div className="eq-choix">{equipes.map(e => {
+                    const ids = equipe.filter(m => m.equipe_id === e.id).map(m => m.id); const n = ids.filter(i => brouillon.includes(i)).length
+                    return <button key={e.id} disabled={ids.length === 0} className={'puce equipe' + (ids.length > 0 && n === ids.length ? ' on' : n > 0 ? ' part' : '')} onClick={() => basculerEquipe(e.id)}>👥 {e.nom} <small>{n}/{ids.length}</small></button>
+                  })}</div>}
+                  <div className="puces">{equipe.length === 0 && <span className="sous">Ajoute des salariés dans « Équipe ».</span>}
+                    {equipe.map(m => <button key={m.id} className={'puce' + (brouillon.includes(m.id) ? ' on' : '')} onClick={() => basculer(m.id)}>{brouillon.includes(m.id) ? '✓ ' : ''}{m.prenom} {m.nom}</button>)}</div>
+                  <div className="recap">
+                    {ajoutes.length === 0 && retires.length === 0 ? <span className="sous">Aucun changement. Rien n’est envoyé avant « Valider ».</span> : <>
+                      {ajoutes.length > 0 && <div>➕ <b>{nom(ajoutes)}</b> <span className="sous">sera prévenu à la validation</span></div>}
+                      {retires.length > 0 && <div>➖ <b>{nom(retires)}</b> <span className="sous">ne verra plus ce chantier</span></div>}</>}
+                  </div>
+                  <p><button className="primaire" disabled={ajoutes.length === 0 && retires.length === 0} onClick={() => valider(c.id)}>✔ Valider</button> <button onClick={() => setEdition(null)}>Annuler</button></p>
+                </>
+              })()}</section>
             <section><h4>Avancement</h4><Avancement chantierId={c.id} entrepriseId={entreprise!.id} /></section>
             <section><h4>Plans et documents</h4><Plans chantierId={c.id} entrepriseId={entreprise!.id} /></section>
             <section className="large"><h4>Photos et vidéos</h4><Photos chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre?.id} ajout onChange={charger} /></section>

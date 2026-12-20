@@ -61,9 +61,12 @@ export default function App() {
   useEffect(() => { if (membre) { try { localStorage.setItem('artiko-appareil', estPatron ? 'patron' : 'salarie') } catch { /* rien */ } } }, [membre?.id, estPatron])
   const [chef, setChef] = useState<string>()
   useEffect(() => {
-    if (!membre?.chef_id) { setChef(undefined); return }
-    supabase.from('membres').select('prenom, nom').eq('id', membre.chef_id).maybeSingle().then(({ data }) => setChef(data ? `${(data as { prenom: string }).prenom} ${(data as { nom: string }).nom}` : undefined))
-  }, [membre?.chef_id])
+    if (!membre || membre.fonction === 'chef') { setChef(undefined); return }
+    const q = membre.equipe_id ? supabase.from('membres').select('prenom, nom').eq('equipe_id', membre.equipe_id).eq('fonction', 'chef').eq('actif', true).limit(1)
+      : membre.chef_id ? supabase.from('membres').select('prenom, nom').eq('id', membre.chef_id).limit(1) : null
+    if (!q) { setChef(undefined); return }
+    q.then(({ data }) => { const c = (data as { prenom: string; nom: string }[] | null)?.[0]; setChef(c ? `${c.prenom} ${c.nom}` : undefined) })
+  }, [membre?.chef_id, membre?.equipe_id, membre?.fonction])
   const idEnt = entreprise?.id
   useEffect(() => {
     if (!estPatron || !idEnt) { setPastilles({}); return }

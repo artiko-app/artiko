@@ -22,8 +22,8 @@ export default function Journee() {
   const [docs, setDocs] = useState<Doc[]>([])
   const [charge, setCharge] = useState(false)
   const [msg, setMsg] = useState('')
-  const [collegues, setCollegues] = useState<{ id: string; prenom: string; nom: string; fonction?: string; chef_id?: string | null }[]>([])
-  useEffect(() => { supabase.from('membres').select('id, prenom, nom, fonction, chef_id').eq('actif', true).then(({ data }) => setCollegues((data ?? []) as typeof collegues)) }, [])
+  const [collegues, setCollegues] = useState<{ id: string; prenom: string; nom: string; fonction?: string; chef_id?: string | null; equipe_id?: string | null }[]>([])
+  useEffect(() => { supabase.from('membres').select('id, prenom, nom, fonction, chef_id, equipe_id').eq('actif', true).then(({ data }) => setCollegues((data ?? []) as typeof collegues)) }, [])
   const [couv, setCouv] = useState<Record<string, string>>({})
   const [note, setNote] = useState(''); const [noteOk, setNoteOk] = useState(false)
 
@@ -52,7 +52,8 @@ export default function Journee() {
   }
 
   const tries = [...chantiers].sort((a, b) => Number(duJour.includes(b.id)) - Number(duJour.includes(a.id)))
-  const chef = membre!.fonction !== 'chef' && membre!.chef_id ? collegues.find(c => c.id === membre!.chef_id) : null
+  const chef = membre!.fonction === 'chef' ? null : (membre!.equipe_id ? collegues.find(c => c.fonction === 'chef' && c.equipe_id === membre!.equipe_id) : null) ?? (membre!.chef_id ? collegues.find(c => c.id === membre!.chef_id) : null)
+  const monEquipe = membre!.fonction === 'chef' ? collegues.filter(c => c.id !== membre!.id && (c.chef_id === membre!.id || (!!membre!.equipe_id && c.equipe_id === membre!.equipe_id))) : []
   const ini = (c: { prenom: string; nom: string }) => ((c.prenom[0] ?? '') + (c.nom[0] ?? '')).toUpperCase()
   const nbJour = tries.filter(c => duJour.includes(c.id)).length
   return <>
@@ -64,8 +65,8 @@ export default function Journee() {
     </header>
 
     {membre!.fonction === 'chef' && <div className="acc-equipe"><b>Mon équipe</b>
-      <div className="equipe-puces">{collegues.filter(c => c.chef_id === membre!.id).map(c => <span key={c.id} className="pastille">{c.prenom} {c.nom} · {c.fonction === 'interimaire' ? 'intérimaire' : 'salarié'}</span>)}
-        {collegues.filter(c => c.chef_id === membre!.id).length === 0 && <span className="sous">Personne pour l'instant.</span>}</div></div>}
+      <div className="equipe-puces">{monEquipe.map(c => <span key={c.id} className="pastille">{c.prenom} {c.nom} · {c.fonction === 'interimaire' ? 'intérimaire' : 'salarié'}</span>)}
+        {monEquipe.length === 0 && <span className="sous">Personne pour l'instant.</span>}</div></div>}
 
     {charge && tries.length === 0 && <div className="acc-vide"><div>🏗️</div><b>Ton patron ne t’a pas encore affecté à un chantier.</b><p className="sous">Dès qu’il le fait, le chantier apparaît ici avec l’adresse, les plans et l’avancement. Tu seras prévenu.</p></div>}
     {tries.map(c => {

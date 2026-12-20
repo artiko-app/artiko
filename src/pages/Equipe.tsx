@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
-import type { Abonnement, Membre, Plan } from '../lib/types'
+import type { Abonnement, Equipe as EquipeT, Membre, Plan } from '../lib/types'
 
 /** Pictogramme bleu : 1, 2 ou 3 personnages selon la taille de l'équipe (chef compris). */
 function IconeEquipe({ n }: { n: number }) {
@@ -19,17 +19,23 @@ function IconeEquipe({ n }: { n: number }) {
   </svg>
 }
 
+const LIBELLE: Record<string, string> = { ouvrier: 'Salarié', chef: 'Chef', interimaire: 'Intérim' }
+const ICONE: Record<string, string> = { ouvrier: '👷', chef: '👑', interimaire: '🔄' }
+
 export default function Equipe() {
   const { entreprise } = useSession()
   const [membres, setMembres] = useState<Membre[]>([])
+  const [equipes, setEquipes] = useState<EquipeT[]>([])
   const [abo, setAbo] = useState<Abonnement | null>(null)
   const [plan, setPlan] = useState<Plan | null>(null)
-  const [f, setF] = useState({ prenom: '', nom: '', poste: '', telephone: '', email: '', fonction: 'ouvrier', chef_id: '' })
+  const [f, setF] = useState({ prenom: '', nom: '', poste: '', telephone: '', email: '', fonction: 'ouvrier', equipe_id: '' })
   const [invits, setInvits] = useState<{ code: string; membre_id: string; telephone: string | null; email: string | null }[]>([])
   const [code, setCode] = useState(''); const [msg, setMsg] = useState('')
+  const [formulaire, setFormulaire] = useState(false); const [sel, setSel] = useState<string | null>(null); const [ajoutPour, setAjoutPour] = useState<string | null>(null)
 
   async function charger() {
     setMembres(((await supabase.from('membres').select('*').order('created_at')).data ?? []) as Membre[])
+    setEquipes(((await supabase.from('equipes').select('*').order('created_at')).data ?? []) as EquipeT[])
     setInvits(((await supabase.from('invitations').select('code, membre_id, telephone, email').eq('utilisee', false)).data ?? []) as typeof invits)
     const { data: a } = await supabase.from('abonnements').select('*').maybeSingle()
     setAbo(a as Abonnement | null)
@@ -47,10 +53,43 @@ export default function Equipe() {
     {!tel && !mail && <span className="sous">Pas de téléphone ni d'e-mail.</span>}</>
   async function copier(c?: string) { try { await navigator.clipboard.writeText(messageInstall(c)); setCopie(true); setTimeout(() => setCopie(false), 3000) } catch { setMsg('Copie impossible : sélectionne le texte et copie-le à la main.') } }
 
+
   const salaries = membres.filter(m => m.role === 'salarie' && m.actif)
-  const chefs = salaries.filter(m => m.fonction === 'chef')
-  const LIBELLE: Record<string, string> = { ouvrier: 'Salarié', chef: 'Chef d\'équipe', interimaire: 'Intérimaire' }
+  const retires = membres.filter(m => m.role === 'salarie' && !m.actif)
+  const patron = membres.find(m => m.role === 'patron')
+  const sansEquipe = salaries.filter(m => !m.equipe_id || !equipes.some(e => e.id === m.equipe_id))
+  const deEquipe = (id: string) => salaries.filter(m => m.equipe_id === id).sort((a, b) => Number(b.fonction === 'chef') - Number(a.fonction === 'chef'))
+  const ini = (m: Membre) => ((m.prenom[0] ?? '') + (m.nom[0] ?? '')).toUpperCase()
+  const fiche = membres.find(m => m.id === sel) ?? null
+
   async function changer(id: string, patch: Partial<Membre>) { await supabase.from('membres').update(patch).eq('id', id); charger() }
+  async function nouvelleEquipe() {
+    const nums = equipes.map(e => Number((e.nom.match(/(\d+)\s*$/) ?? [])[1] ?? 0))
+    const nom = `Équipe ${Math.max(0, ...nums, equipes.length) + 1}`
+    const { error } = await supabase.from('equipes').insert({ entreprise_id: entreprise!.id, nom })
+    setMsg(error ? error.message : ''); charger()
+  }
+  async function renommer(e: EquipeT) {
+    const nom = prompt('Nom de l’équipe', e.nom)?.trim()
+    if (nom) { await supabase.from('equipes').update({ nom }).eq('id', e.id); charger() }
+  }
+  async function supprimerEquipe(e: EquipeT) {
+    if (!confirm(`Supprimer « ${e.nom} » ? Les salariés ne sont pas supprimés : ils passent « sans équipe ».`)) return
+    await supabase.from('membres').update({ equipe_id: null }).eq('equipe_id', e.id)
+    await supabase.from('equipes').delete().eq('id', e.id); charger()
+  }
+  async function desactiver(m: Membre) {
+    if (confirm(`Retirer ${m.prenom} de l'équipe ? Il ne pourra plus se connecter, mais ses heures et son historique sont gardés.`)) { await supabase.from('membres').update({ actif: false }).eq('id', m.id); setSel(null); charger() }
+  }
+  async function reactiver(m: Membre) {
+    const { error } = await supabase.from('membres').update({ actif: true }).eq('id', m.id)
+    setMsg(error ? error.message : ''); charger()
+  }
+  async function supprimer(m: Membre) {
+    if (!confirm(`Supprimer définitivement ${m.prenom} ${m.nom} ?\n\nSes heures, absences, signalements et affectations aux chantiers seront effacés. Cette action est irréversible.\n\nPour garder l'historique, annule et choisis plutôt « Retirer ».`)) return
+    const { error } = await supabase.from('membres').delete().eq('id', m.id)
+    setMsg(error ? error.message : `${m.prenom} ${m.nom} a été supprimé.`); setSel(null); charger()
+  }
 
   async function inviter(e: FormEvent) {
     e.preventDefault(); setMsg(''); setCode('')
@@ -59,94 +98,88 @@ export default function Equipe() {
     if (error) return setMsg(error.message)
     const tel = f.telephone.trim(), mail = f.email.trim()
     if (tel || mail) await supabase.from('invitations').update({ telephone: tel || null, email: mail || null }).eq('code', data as string)
-    if (f.fonction !== 'ouvrier' || f.chef_id) {
+    if (f.fonction !== 'ouvrier' || f.equipe_id) {
       const { data: inv } = await supabase.from('invitations').select('membre_id').eq('code', data as string).maybeSingle()
-      if (inv) await supabase.from('membres').update({ fonction: f.fonction, chef_id: f.fonction === 'chef' ? null : (f.chef_id || null) }).eq('id', (inv as { membre_id: string }).membre_id)
+      if (inv) await supabase.from('membres').update({ fonction: f.fonction, equipe_id: f.equipe_id || null }).eq('id', (inv as { membre_id: string }).membre_id)
     }
     if (mail) {
       const { error: errMail } = await supabase.functions.invoke('envoyer-invitation', { body: { code: data } })
-      setMsg(errMail ? 'Le mail n’a pas pu partir. Envoie le code par SMS, WhatsApp ou copie le message.' : `Mail d’invitation envoyé à ${mail}.`)
+      setMsg(errMail ? 'Le mail n’a pas pu partir. Envoie le lien par SMS ou WhatsApp.' : `✉️ Invitation envoyée à ${mail}.`)
     }
-    setCode(data as string); setCoord({ telephone: tel, email: mail }); setF({ prenom: '', nom: '', poste: '', telephone: '', email: '', fonction: 'ouvrier', chef_id: '' }); charger()
+    setCode(data as string); setCoord({ telephone: tel, email: mail }); setF({ prenom: '', nom: '', poste: '', telephone: '', email: '', fonction: 'ouvrier', equipe_id: '' }); charger()
   }
-  async function desactiver(m: Membre) {
-    if (confirm(`Retirer ${m.prenom} de l'équipe ? Il ne pourra plus se connecter, mais ses heures et son historique sont gardés.`)) { await supabase.from('membres').update({ actif: false }).eq('id', m.id); charger() }
-  }
-  async function reactiver(m: Membre) {
-    const { error } = await supabase.from('membres').update({ actif: true }).eq('id', m.id)
-    setMsg(error ? error.message : ''); charger()
-  }
-  async function supprimer(m: Membre) {
-    if (!confirm(`Supprimer définitivement ${m.prenom} ${m.nom} ?\n\nSes heures, absences, signalements et affectations aux chantiers seront effacés. Cette action est irréversible.\n\nPour garder l'historique, annule et choisis plutôt « Retirer de l'équipe ».`)) return
-    const { error } = await supabase.from('membres').delete().eq('id', m.id)
-    setMsg(error ? error.message : `${m.prenom} ${m.nom} a été supprimé.`); charger()
+
+  const avatar = (m: Membre) => {
+    const attente = !m.user_id
+    return <button key={m.id} className={'eq-av ' + (m.fonction ?? 'ouvrier') + (attente ? ' attente' : '') + (sel === m.id ? ' choisi' : '')} title={`${m.prenom} ${m.nom}`} onClick={() => { setSel(m.id); setAjoutPour(null) }}>
+      {ini(m)}{m.fonction === 'chef' && <i className="couronne">👑</i>}{m.fonction === 'interimaire' && <i className="couronne">🔄</i>}
+      <span className="eq-prenom">{m.prenom}</span></button>
   }
 
   return <>
-    <h1>Équipe</h1>
-    {plan && <p className="sous">Formule <b>{plan.nom}</b> : {salaries.length} / {plan.max_salaries} salarié(s).
-      {abo?.statut === 'essai' && ' Essai gratuit en cours.'}</p>}
-    <details className="eq-inviter" open={salaries.length === 0}><summary>＋ Inviter un salarié</summary>
-    <form className="grille" onSubmit={inviter}>
+    <div className="entete-page"><h1>Équipe</h1>
+      {plan && <span className="eq-jauge" title={`Formule ${plan.nom}${abo?.statut === 'essai' ? ' · essai gratuit' : ''}`}>👤 {salaries.length} / {plan.max_salaries}</span>}</div>
+    <div className="eq-boutons">
+      <button className="primaire" onClick={() => setFormulaire(!formulaire)}>{formulaire ? '✕ Fermer' : '＋ Salarié'}</button>
+      <button onClick={nouvelleEquipe}>＋ Équipe</button>
+    </div>
+    {formulaire && <form className="grille eq-form" onSubmit={inviter}>
       <input required placeholder="Prénom" value={f.prenom} onChange={e => setF({ ...f, prenom: e.target.value })} />
       <input required placeholder="Nom" value={f.nom} onChange={e => setF({ ...f, nom: e.target.value })} />
-      <input placeholder="Poste (maçon, électricien…)" value={f.poste} onChange={e => setF({ ...f, poste: e.target.value })} />
-      <select value={f.fonction} onChange={e => setF({ ...f, fonction: e.target.value, chef_id: e.target.value === 'chef' ? '' : f.chef_id })}>
-        <option value="ouvrier">Salarié</option><option value="chef">Chef d'équipe</option><option value="interimaire">Intérimaire</option></select>
-      {f.fonction !== 'chef' && <select value={f.chef_id} onChange={e => setF({ ...f, chef_id: e.target.value })}>
-        <option value="">Chef d'équipe : aucun</option>{chefs.map(c => <option key={c.id} value={c.id}>Chef : {c.prenom} {c.nom}</option>)}</select>}
-      <input type="tel" placeholder="Téléphone (pour lui envoyer l'invitation)" value={f.telephone} onChange={e => setF({ ...f, telephone: e.target.value })} />
-      <input type="email" placeholder="E-mail (facultatif)" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} />
-      <button className="primaire">Envoyer l’invitation</button>
-    </form></details>
+      <input placeholder="Métier" value={f.poste} onChange={e => setF({ ...f, poste: e.target.value })} />
+      <div className="pleine segments trois" role="group" aria-label="Rôle">
+        {(['ouvrier', 'chef', 'interimaire'] as const).map(k => <button type="button" key={k} className={f.fonction === k ? 'actif' : ''} onClick={() => setF({ ...f, fonction: k })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
+      {equipes.length > 0 && <select className="pleine" value={f.equipe_id} onChange={e => setF({ ...f, equipe_id: e.target.value })}>
+        <option value="">Équipe : aucune pour l’instant</option>{equipes.map(e => <option key={e.id} value={e.id}>{e.nom}</option>)}</select>}
+      <input type="tel" placeholder="📱 Téléphone" value={f.telephone} onChange={e => setF({ ...f, telephone: e.target.value })} />
+      <input type="email" placeholder="✉️ E-mail" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} />
+      <button className="primaire pleine">Envoyer l’invitation</button>
+    </form>}
     {msg && <p className="alerte">{msg}</p>}
-    {code && <div className="bloc"><p className="ok">Code d'invitation à transmettre au salarié (valable 7 jours) : <b>{code}</b></p>
-      <p className="sous" style={{ whiteSpace: 'pre-line' }}>{messageInstall(code)}</p>
-      <button className="primaire" onClick={() => copier(code)}>{copie ? 'Copié ✓' : 'Copier le message'}</button>{' '}
-      {liens(code, coord.telephone, coord.email)}</div>}
-    {salaries.length > 0 && <p className="sous">Les salariés déjà inscrits n'ont qu'à installer l'appli : <button className="lien" onClick={() => copier()}>{copie ? 'Message copié ✓' : 'copier le message d\'installation'}</button>.</p>}
-    {(() => {
-      const ini = (m: Membre) => ((m.prenom[0] ?? '') + (m.nom[0] ?? '')).toUpperCase()
-      const ligne = (m: Membre) => {
-        const inv = invits.find(x => x.membre_id === m.id)
-        const attente = m.role === 'salarie' && !m.user_id
-        return <div className={'eq-carte' + (m.actif ? '' : ' inactif')} key={m.id}>
-          <div className="eq-haut">
-            <span className={'eq-av ' + (m.fonction ?? '')}>{ini(m)}</span>
-            <div className="eq-id"><b>{m.prenom} {m.nom}</b>
-              <span className="sous">{[m.poste, m.user_id ? m.email : null].filter(Boolean).join(' · ') || ' '}</span></div>
-            <span className={'pastille ' + (m.fonction ?? '')}>{m.role === 'patron' ? 'patron' : LIBELLE[m.fonction ?? 'ouvrier']}</span>
-          </div>
-          {m.role === 'salarie' && <div className={'eq-etat ' + (!m.actif ? 'off' : attente ? 'att' : 'ok')}>{!m.actif ? '⏸ Retiré de l’équipe' : attente ? '⏳ Invitation envoyée, compte pas encore créé' : '✅ Inscrit sur l’appli'}</div>}
-          {attente && inv && m.actif && <div className="eq-envoi">{liens(inv.code, inv.telephone, inv.email)}</div>}
-          {m.role === 'salarie' && m.actif && <div className="eq-reglages">
-            <select aria-label="Fonction" value={m.fonction ?? 'ouvrier'} onChange={e => changer(m.id, { fonction: e.target.value as Membre['fonction'], ...(e.target.value === 'chef' ? { chef_id: null } : {}) })}>
-              <option value="ouvrier">Salarié</option><option value="chef">Chef d'équipe</option><option value="interimaire">Intérimaire</option></select>
-            {m.fonction !== 'chef' && <select aria-label="Chef d'équipe" value={m.chef_id ?? ''} onChange={e => changer(m.id, { chef_id: e.target.value || null })}>
-              <option value="">Sans chef</option>{chefs.map(c => <option key={c.id} value={c.id}>Chef : {c.prenom}</option>)}</select>}
-          </div>}
-          {m.role === 'salarie' && <div className="eq-actions">
-            {m.actif ? <button onClick={() => desactiver(m)}>Retirer de l’équipe</button> : <button className="primaire" onClick={() => reactiver(m)}>Réactiver</button>}
-            <button className="danger" onClick={() => supprimer(m)}>🗑 Supprimer</button></div>}
-        </div>
-      }
-      const actifs = membres.filter(m => m.actif)
-      const patrons = actifs.filter(m => m.role === 'patron')
-      const retires = membres.filter(m => !m.actif && m.role === 'salarie')
-      const sansChef = salaries.filter(m => m.fonction !== 'chef' && !chefs.some(c => c.id === m.chef_id))
-      return <>
-        <h2 className="eq-titre">Mon équipe <span className="pastille">{salaries.length}</span></h2>
-        {patrons.map(ligne)}
-        {chefs.map(c => <div className="equipe-groupe" key={c.id}>
-          <h3><IconeEquipe n={1 + salaries.filter(m => m.chef_id === c.id).length} />Équipe de {c.prenom} {c.nom}<span className="sous">{1 + salaries.filter(m => m.chef_id === c.id).length} pers.</span></h3>
-          {ligne(c)}
-          <div className="equipe-membres">{salaries.filter(m => m.chef_id === c.id).map(ligne)}
-            {salaries.filter(m => m.chef_id === c.id).length === 0 && <p className="sous">Personne dans cette équipe pour l'instant.</p>}</div>
-        </div>)}
-        {sansChef.length > 0 && <div className="equipe-groupe"><h3><IconeEquipe n={sansChef.length} />Sans chef d'équipe<span className="sous">{sansChef.length} pers.</span></h3>{sansChef.map(ligne)}</div>}
-        {salaries.length === 0 && <p className="sous">Aucun salarié pour le moment. Invite le premier avec le formulaire ci-dessus.</p>}
-        {retires.length > 0 && <details className="eq-retires"><summary>Anciens salariés ({retires.length})</summary>{retires.map(ligne)}</details>}
-      </>
-    })()}
+    {code && <div className="eq-pret"><b>✅ Invitation prête</b>
+      <div className="eq-envoi"><button className="primaire" onClick={() => copier(code)}>{copie ? 'Copié ✓' : '📋 Copier le message'}</button>{liens(code, coord.telephone, coord.email)}</div></div>}
+
+    {patron && <div className="eq-patron"><span className="eq-av patron">{ini(patron)}</span><div><b>{patron.prenom} {patron.nom}</b><span className="sous">Patron</span></div></div>}
+
+    <div className="eq-grille">
+      {equipes.map(e => {
+        const mb = deEquipe(e.id)
+        return <section className="eq-equipe" key={e.id}>
+          <header><IconeEquipe n={Math.max(1, mb.length)} /><b>{e.nom}</b><span className="sous">{mb.length}</span>
+            <button className="eq-mini" aria-label="Renommer" onClick={() => renommer(e)}>✏️</button>
+            <button className="eq-mini" aria-label="Supprimer l’équipe" onClick={() => supprimerEquipe(e)}>🗑</button></header>
+          <div className="eq-avatars">{mb.map(avatar)}
+            <button className="eq-av plus" aria-label={`Ajouter à ${e.nom}`} onClick={() => { setAjoutPour(ajoutPour === e.id ? null : e.id); setSel(null) }}>＋</button></div>
+          {ajoutPour === e.id && <div className="eq-ajout">{sansEquipe.length === 0 ? <span className="sous">Tout le monde est déjà dans une équipe.</span>
+            : sansEquipe.map(m => <button key={m.id} className="puce" onClick={async () => { await changer(m.id, { equipe_id: e.id, chef_id: null }) }}>＋ {m.prenom} {m.nom[0]}.</button>)}</div>}
+        </section>
+      })}
+      {sansEquipe.length > 0 && <section className="eq-equipe libre">
+        <header><IconeEquipe n={sansEquipe.length} /><b>Sans équipe</b><span className="sous">{sansEquipe.length}</span></header>
+        <div className="eq-avatars">{sansEquipe.map(avatar)}</div></section>}
+    </div>
+    {equipes.length === 0 && salaries.length === 0 && <div className="acc-vide"><div>👷</div><b>Invite ton premier salarié</b><p className="sous">Puis range-les en équipes pour les affecter plus vite aux chantiers.</p></div>}
+    {retires.length > 0 && <details className="eq-retires"><summary>Anciens salariés ({retires.length})</summary>
+      <div className="eq-avatars">{retires.map(m => <button key={m.id} className="eq-av retire" onClick={() => setSel(m.id)}>{ini(m)}<span className="eq-prenom">{m.prenom}</span></button>)}</div></details>}
+
+    {fiche && <>
+      <div className="voile bas" onClick={() => setSel(null)} />
+      <div className="eq-fiche" role="dialog" aria-label={`${fiche.prenom} ${fiche.nom}`}>
+        <button className="fermer-fiche" aria-label="Fermer" onClick={() => setSel(null)}>✕</button>
+        <div className="eq-haut"><span className={'eq-av gros ' + (fiche.fonction ?? 'ouvrier')}>{ini(fiche)}</span>
+          <div className="eq-id"><b>{fiche.prenom} {fiche.nom}</b><span className="sous">{[fiche.poste, fiche.user_id ? fiche.email : null].filter(Boolean).join(' · ') || ' '}</span></div></div>
+        <div className={'eq-etat ' + (!fiche.actif ? 'off' : fiche.user_id ? 'ok' : 'att')}>{!fiche.actif ? '⏸ Retiré' : fiche.user_id ? '✅ Sur l’appli' : '⏳ Invité, pas encore inscrit'}</div>
+        {fiche.actif && <>
+          <div className="segments trois" role="group" aria-label="Rôle">
+            {(['ouvrier', 'chef', 'interimaire'] as const).map(k => <button key={k} className={(fiche.fonction ?? 'ouvrier') === k ? 'actif' : ''} onClick={() => changer(fiche.id, { fonction: k, chef_id: null })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
+          <div className="eq-choix"><button className={'puce' + (!fiche.equipe_id ? ' on' : '')} onClick={() => changer(fiche.id, { equipe_id: null, chef_id: null })}>Aucune</button>
+            {equipes.map(e => <button key={e.id} className={'puce' + (fiche.equipe_id === e.id ? ' on' : '')} onClick={() => changer(fiche.id, { equipe_id: e.id, chef_id: null })}>{e.nom}</button>)}</div>
+          {!fiche.user_id && (() => { const i = invits.find(x => x.membre_id === fiche.id); return i ? <div className="eq-envoi">{liens(i.code, i.telephone, i.email)}</div> : null })()}
+        </>}
+        <div className="eq-actions">
+          {fiche.actif ? <button onClick={() => desactiver(fiche)}>⏸ Retirer</button> : <button className="primaire" onClick={() => reactiver(fiche)}>▶ Réactiver</button>}
+          <button className="danger" onClick={() => supprimer(fiche)}>🗑 Supprimer</button></div>
+      </div>
+    </>}
   </>
 }

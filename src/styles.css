@@ -305,3 +305,36 @@ aside nav a { display: flex; align-items: center }
 .burger { position: relative }
 .onglets-patron button { position: relative }
 .onglets-patron .pastille-rouge.coin { position: absolute; top: 2px; left: 54%; margin: 0; min-width: 18px; height: 18px; font-size: 11px; box-shadow: 0 0 0 2px #0b0c0f; filter: none }
+
+/* Équipe : équipes nommées, avatars, fiche */
+.eq-jauge { padding: 6px 14px; border-radius: 99px; background: #12203d; border: 1px solid #27396a; color: #bcd2ff; font-weight: 700 }
+.eq-boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 16px } .eq-boutons button { padding: 13px; font-size: 16px; font-weight: 600 }
+.segments.trois { grid-template-columns: repeat(3, 1fr) } .segments.trois button { display: flex; flex-direction: column; gap: 2px; align-items: center; font-size: 13px } .segments.trois button span { font-size: 22px }
+.eq-form { padding: 14px; border: 1px solid #22305a; border-radius: 16px; background: #0f1422 }
+.eq-pret { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 10px 0; border-radius: 14px; background: #0f2a1a; border: 1px solid #1c6b3a }
+.eq-patron { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0 0 14px; border: 1px solid var(--bord); border-radius: 16px; background: var(--carte) } .eq-patron div { display: flex; flex-direction: column }
+.eq-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: start }
+.eq-equipe { padding: 14px 14px 10px; background: var(--carte); border: 1px solid var(--bord); border-radius: 20px }
+.eq-equipe.libre { border-style: dashed; background: #0d0e11 }
+.eq-equipe header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px } .eq-equipe header b { font-size: 18px; flex: 1 }
+.eq-mini { padding: 4px 8px; background: none; border: 0; font-size: 16px; opacity: .7 }
+.eq-avatars { display: flex; flex-wrap: wrap; gap: 8px 12px; padding-bottom: 6px }
+button.eq-av { position: relative; width: 54px; height: 54px; border-radius: 50%; padding: 0; margin-bottom: 22px; display: grid; place-items: center; font-weight: 800; font-size: 17px; background: #17294d; color: #bcd2ff; border: 2px solid #2f6fe8 }
+button.eq-av.chef { background: #1d4ed8; color: #fff; border-color: #93c5fd } button.eq-av.interimaire { background: #3a2a10; color: #fbbf24; border-color: #b7791f }
+button.eq-av.attente { border-style: dashed; opacity: .85 } button.eq-av.choisi { box-shadow: 0 0 0 3px #3b82f677 } button.eq-av.retire { background: #1c1f26; color: #9aa3b2; border-color: #3a3f48 }
+button.eq-av.plus { background: none; border: 2px dashed #3a4a75; color: #7fa6ff; font-size: 24px; font-weight: 400 }
+.eq-av .couronne { position: absolute; top: -9px; right: -7px; font-style: normal; font-size: 16px }
+.eq-prenom { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; font-size: 12px; font-weight: 500; color: #cbd5e1; white-space: nowrap; max-width: 70px; overflow: hidden; text-overflow: ellipsis }
+.eq-av.patron { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #3b82f6; color: #fff }
+.eq-ajout { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 8px }
+.voile.bas { display: block; z-index: 55 }
+.eq-fiche { position: fixed; z-index: 60; left: 50%; bottom: 0; transform: translateX(-50%); width: min(100%, 520px); max-height: 82vh; overflow-y: auto; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); background: #121419; border: 1px solid #2b303b; border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -20px 60px #000c; display: flex; flex-direction: column; gap: 14px }
+.fermer-fiche { position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; padding: 0; border-radius: 12px }
+.eq-fiche .eq-haut { display: flex; align-items: center; gap: 12px } .eq-fiche .eq-id { display: flex; flex-direction: column } .eq-fiche .eq-id b { font-size: 19px }
+.eq-fiche .eq-av.gros { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 19px; background: #17294d; color: #bcd2ff; border: 2px solid #2f6fe8 } .eq-fiche .eq-av.gros.chef { background: #1d4ed8; color: #fff }
+.eq-choix { display: flex; flex-wrap: wrap; gap: 8px }
+.eq-fiche .eq-actions { display: flex; gap: 10px; border-top: 1px solid #1c1f26; padding-top: 12px } .eq-fiche .eq-actions button { flex: 1; padding: 12px }
+@media (min-width: 761px) { .eq-fiche { bottom: 50%; transform: translate(-50%, 50%); border-radius: 24px; border-bottom: 1px solid #2b303b } }
+.puce.part { border-color: #3b82f6; background: #12203d; color: #bcd2ff } .puce small { opacity: .7 } .puce.on.fixe { cursor: default }
+.puce.equipe { font-weight: 600 } .puce:disabled { opacity: .4 }
+.recap { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: #0f1422; border: 1px dashed #2b3a63; display: flex; flex-direction: column; gap: 4px; font-size: 14px }

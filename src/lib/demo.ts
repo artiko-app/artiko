@@ -4,8 +4,8 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v9'
-const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
+const CLE = 'artiko-demo-v10'
+const TABLES = ['equipes', 'plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
   'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement']
 const fichiersDemo = new Map<string, string>()
@@ -41,6 +41,8 @@ function seed(): Etat {
   Object.assign(t.membres.find(x => x.id === K)!, { fonction: 'chef', chef_id: null }); Object.assign(t.membres.find(x => x.id === L)!, { fonction: 'ouvrier', chef_id: K }); Object.assign(t.membres.find(x => x.id === T)!, { fonction: 'ouvrier', chef_id: 'mem-mathieu' })
   m('mem-mathieu', null, 'salarie', 'Mathieu', 'Girard', 'Chef de chantier'); Object.assign(t.membres.find(x => x.id === 'mem-mathieu')!, { fonction: 'chef', chef_id: null })
   m('mem-leo', null, 'salarie', 'Léo', 'Bernard', 'Aide maçon'); Object.assign(t.membres.find(x => x.id === 'mem-leo')!, { fonction: 'interimaire', chef_id: 'mem-mathieu' })
+  t.equipes.push({ id: 'eq1', entreprise_id: E, nom: 'Équipe 1', created_at: now() }, { id: 'eq2', entreprise_id: E, nom: 'Équipe 2', created_at: now() })
+  ;[[K, 'eq1'], [L, 'eq1'], ['mem-mathieu', 'eq2'], [T, 'eq2'], ['mem-leo', 'eq2']].forEach(([id, eq]) => Object.assign(t.membres.find(x => x.id === id)!, { equipe_id: eq }))
   const c = (id: string, nom: string, type: string, ville: string, email: string, tel: string, plus: Row = {}) =>
     t.clients.push({ id, entreprise_id: E, nom, type, ville, email, telephone: tel, pays: 'FR', created_at: now(), ...plus })
   c('cl1', 'Mme Lefèvre', 'particulier', 'Ancenis', 'lefevre@exemple.fr', '06 12 34 56 78', { adresse: '3 rue des Roses', code_postal: '44150' })
@@ -85,7 +87,7 @@ function visible(table: string, r: Row): boolean {
   if (!mesEnt().includes(ent)) return false
   if (patron(ent)) return true
   switch (table) {
-    case 'membres': return true
+    case 'membres': case 'equipes': return true
     case 'chantiers': return chantiersAffectes(ent).includes(r.id)
     case 'chantier_membres': return r.membre_id === monMembre(ent)
     case 'chantier_documents': case 'chantier_photos': case 'chantier_avancement': return chantiersAffectes(ent).includes(r.chantier_id)
@@ -120,7 +122,7 @@ function verifierSalarie(m: Row, id?: string): string | null {
   return nb >= 500 ? 'Maximum de 500 salariés atteint. Contactez-nous pour une offre sur mesure.' : null
 }
 const DEFAUTS: Record<string, () => Row> = {
-  clients: () => ({ type: 'particulier', pays: 'FR', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
+  equipes: () => ({ created_at: now() }), clients: () => ({ type: 'particulier', pays: 'FR', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
   absences: () => ({ statut: 'demande', type: 'absence', moment: 'jour' }),
   documents: () => ({ categorie_operation: 'PS', donnees_facture: null, date_echeance: null, nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, numero: null, emis_le: null, statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
   heures_jours: () => ({ statut_jour: 'present', validation: 'dec', pause_minutes: 0, minutes_travaillees: 0, repas: false, created_at: now() }),
