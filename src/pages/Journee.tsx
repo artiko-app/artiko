@@ -4,6 +4,8 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { iso } from '../lib/format'
 import Photos from '../components/Photos'
+import Avancement from '../components/Avancement'
+import { ouvrirDocument, telechargerDocument } from '../lib/fichiers'
 
 interface Ch { id: string; nom: string; adresse: string | null; code_postal: string | null; ville: string | null; description: string | null }
 interface Doc { id: string; nom: string; chemin: string; chantier_id: string }
@@ -37,10 +39,6 @@ export default function Journee() {
       corps: `${chantier ? chantier.nom + ' : ' : ''}${note.trim()}` })
     if (error) setMsg(error.message); else { setNote(''); setMsg(''); setNoteOk(true); setTimeout(() => setNoteOk(false), 4000) }
   }
-  async function ouvrir(chemin: string) {
-    const { data } = await supabase.storage.from('documents').createSignedUrl(chemin, 300)
-    if (data) window.open(data.signedUrl, '_blank')
-  }
 
   const tries = [...chantiers].sort((a, b) => Number(duJour.includes(b.id)) - Number(duJour.includes(a.id)))
   return <>
@@ -58,7 +56,9 @@ export default function Journee() {
         {adr && <p><a href={itineraire(c)} target="_blank" rel="noreferrer"><button className="primaire">Itinéraire</button></a></p>}
         {c.description && <p>{c.description}</p>}
         {docs.filter(d => d.chantier_id === c.id).length > 0 && <><h2>Plans et documents</h2>
-          {docs.filter(d => d.chantier_id === c.id).map(d => <div key={d.id}><button className="lien" onClick={() => ouvrir(d.chemin)}>📎 {d.nom}</button></div>)}</>}
+          {docs.filter(d => d.chantier_id === c.id).map(d => <div key={d.id}><span className="doc-ligne"><button className="lien" onClick={() => ouvrirDocument(d.chemin)}>📎 {d.nom}</button> <button className="lien" onClick={() => telechargerDocument(d.chemin, d.nom)}>⬇️ Télécharger</button></span></div>)}</>}
+        <h2>Où en est le chantier</h2>
+        <Avancement chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre!.id} saisie />
         <h2>Photos</h2>
         <Photos chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre!.id} ajout />
       </div>

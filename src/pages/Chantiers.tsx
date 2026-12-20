@@ -1,5 +1,6 @@
 import Photos from '../components/Photos'
 import Plans from '../components/Plans'
+import Avancement from '../components/Avancement'
 import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -62,6 +63,7 @@ export default function Chantiers() {
           {Object.entries(STATUTS_CHANTIER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </div>
+      <Avancement chantierId={c.id} entrepriseId={entreprise!.id} />
       <div className="sous">Équipe du chantier : clique sur un nom pour l'affecter ou le retirer. Seuls les salariés affectés voient le chantier et ses plans.</div>
       <div className="puces">{equipe.length === 0 && <span className="sous">Ajoutez des salariés dans « Équipe » pour les affecter.</span>}
         {equipe.map(m => <button key={m.id} className={'puce' + (affectes[c.id]?.includes(m.id) ? ' on' : '')} onClick={() => basculer(c.id, m.id)}>

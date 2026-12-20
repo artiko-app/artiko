@@ -4,10 +4,10 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v4'
+const CLE = 'artiko-demo-v5'
 const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
-  'materiel_signalements', 'notifications', 'chantier_photos', 'absences']
+  'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement']
 const fichiersDemo = new Map<string, string>()
 const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()
 const now = () => new Date().toISOString()
@@ -81,7 +81,7 @@ function visible(table: string, r: Row): boolean {
     case 'membres': return true
     case 'chantiers': return chantiersAffectes(ent).includes(r.id)
     case 'chantier_membres': return r.membre_id === monMembre(ent)
-    case 'chantier_documents': case 'chantier_photos': return chantiersAffectes(ent).includes(r.chantier_id)
+    case 'chantier_documents': case 'chantier_photos': case 'chantier_avancement': return chantiersAffectes(ent).includes(r.chantier_id)
     case 'absences': return r.membre_id === monMembre(ent)
     case 'planning': case 'heures_jours': case 'soldes_mensuels': case 'materiel_signalements': return r.membre_id === monMembre(ent)
     default: return false
@@ -93,7 +93,7 @@ function ecritureOk(table: string, r: Row): boolean {
   if (!mesEnt().includes(ent)) return false
   if (patron(ent)) return true
   if (table === 'heures_jours' || table === 'materiel_signalements') return r.membre_id === monMembre(ent)
-  if (table === 'chantier_photos') return r.membre_id === monMembre(ent) && chantiersAffectes(ent).includes(r.chantier_id)
+  if (table === 'chantier_photos' || table === 'chantier_avancement') return r.membre_id === monMembre(ent) && chantiersAffectes(ent).includes(r.chantier_id)
   if (table === 'absences') return r.membre_id === monMembre(ent) && (r.statut ?? 'demande') === 'demande'
   if (table === 'notifications') return true
   return false
@@ -258,7 +258,7 @@ export function creerClientDemo() {
     storage: { from: () => ({
       upload: async (chemin: string, blob: Blob) => { fichiersDemo.set(chemin, URL.createObjectURL(blob)); return { data: { path: chemin }, error: null } },
       remove: async (chemins: string[]) => { chemins.forEach(c => fichiersDemo.delete(c)); return { data: null, error: null } },
-      createSignedUrl: async (chemin: string) => fichiersDemo.has(chemin) ? { data: { signedUrl: fichiersDemo.get(chemin)! }, error: null } : { data: null, error: { message: 'Fichier indisponible en démo (il disparaît au rechargement)' } } }) },
+      createSignedUrl: async (chemin: string, _s?: number, _o?: unknown) => fichiersDemo.has(chemin) ? { data: { signedUrl: fichiersDemo.get(chemin)! }, error: null } : { data: null, error: { message: 'Fichier indisponible en démo (il disparaît au rechargement)' } } }) },
     auth: {
       getSession: async () => ({ data: { session: etat.session ? { user: { id: etat.session, email: etat.users.find(u => u.id === etat.session)?.email } } : null } }),
       onAuthStateChange: (f: (e: string, s: any) => void) => { ecouteurs.push(f); return { data: { subscription: { unsubscribe: () => { ecouteurs.splice(ecouteurs.indexOf(f), 1) } } } } },

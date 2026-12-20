@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { dateFr } from '../lib/format'
+import { ouvrirDocument } from '../lib/fichiers'
 
 interface D { id: string; nom: string; chemin: string; created_at: string }
 const MAX = 25 * 1024 * 1024
@@ -26,9 +27,6 @@ export default function Plans({ chantierId, entrepriseId }: { chantierId: string
       charger()
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Envoi impossible') } finally { setOccupe(false) }
   }
-  async function ouvrir(chemin: string) {
-    const { data } = await supabase.storage.from('documents').createSignedUrl(chemin, 300); if (data) window.open(data.signedUrl, '_blank')
-  }
   async function retirer(d: D) {
     if (!confirm(`Retirer « ${d.nom} » ? Les salariés ne le verront plus.`)) return
     await supabase.from('chantier_documents').delete().eq('id', d.id); await supabase.storage.from('documents').remove([d.chemin]); charger()
@@ -39,7 +37,7 @@ export default function Plans({ chantierId, entrepriseId }: { chantierId: string
     <span className="sous"> PDF, images, DWG… 25 Mo max. Visible des salariés affectés à ce chantier.</span>
     {msg && <p className="alerte">{msg}</p>}
     {liste.map(d => <div className="ligne" key={d.id}>
-      <div><button className="lien" onClick={() => ouvrir(d.chemin)}>📎 {d.nom}</button><div className="sous">ajouté le {dateFr(d.created_at)}</div></div>
+      <div><button className="lien" onClick={() => ouvrirDocument(d.chemin)}>📎 {d.nom}</button><div className="sous">ajouté le {dateFr(d.created_at)}</div></div>
       <button onClick={() => retirer(d)}>Retirer</button></div>)}
   </div>
 }
