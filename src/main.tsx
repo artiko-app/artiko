@@ -1,0 +1,20 @@
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import { BrowserRouter, MemoryRouter } from 'react-router-dom'
+import { modeDemo } from './lib/supabase'
+import { SessionProvider } from './lib/session'
+import App from './App'
+import './styles.css'
+
+// La démo tourne dans un cadre isolé : routage en mémoire (pas d'URL à gérer).
+const Routeur = modeDemo ? MemoryRouter : BrowserRouter
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <Routeur>
+      <SessionProvider>
+        <App />
+      </SessionProvider>
+    </Routeur>
+  </React.StrictMode>
+)

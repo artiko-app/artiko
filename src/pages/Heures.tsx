@@ -1,0 +1,73 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useSession } from '../lib/session'
+import { duree, iso, lundi, minutesEntre } from '../lib/format'
+import type { HeureJour, Membre } from '../lib/types'
+
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi']
+
+export default function Heures() {
+  const { membre, estPatron, entreprise } = useSession()
+  const [debut, setDebut] = useState(lundi())
+  const [lignes, setLignes] = useState<HeureJour[]>([])
+  const [equipe, setEquipe] = useState<Membre[]>([])
+  const [cible, setCible] = useState<string>(membre!.id)
+
+  const jours = JOURS.map((_, i) => { const d = new Date(debut); d.setDate(d.getDate() + i); return d })
+
+  async function charger() {
+    if (estPatron) setEquipe(((await supabase.from('membres').select('*').eq('role', 'salarie').eq('actif', true)).data ?? []) as Membre[])
+    const { data } = await supabase.from('heures_jours').select('*').eq('membre_id', cible)
+      .gte('jour', iso(jours[0])).lte('jour', iso(jours[4]))
+    setLignes((data ?? []) as HeureJour[])
+  }
+  useEffect(() => { charger() }, [debut, cible])
+
+  const trouve = (d: Date) => lignes.find(l => l.jour === iso(d))
+  const total = lignes.reduce((s, l) => s + l.minutes_travaillees, 0)
+  const complet = JOURS.every((_, i) => trouve(jours[i]))
+
+  async function enregistrer(d: Date, patch: { debut?: string; fin?: string; pause?: number; repas?: boolean }) {
+    const ex = trouve(d)
+    const dbt = patch.debut ?? ex?.debut?.slice(0, 5) ?? '08:00'
+    const fin = patch.fin ?? ex?.fin?.slice(0, 5) ?? '17:00'
+    const pause = patch.pause ?? ex?.pause_minutes ?? 60
+    await supabase.from('heures_jours').upsert({
+      entreprise_id: entreprise!.id, membre_id: cible, jour: iso(d), debut: dbt, fin, pause_minutes: pause,
+      minutes_travaillees: minutesEntre(dbt, fin, pause), repas: patch.repas ?? ex?.repas ?? false,
+    }, { onConflict: 'membre_id,jour' })
+    charger()
+  }
+  async function valider(l: HeureJour) {
+    await supabase.from('heures_jours').update({ validation: l.validation === 'fait' ? 'dec' : 'fait' }).eq('id', l.id); charger()
+  }
+  async function semaineComplete() {
+    await supabase.from('notifications').insert({ entreprise_id: entreprise!.id,
+      titre: 'Semaine d\'heures complète', corps: `${membre!.prenom} ${membre!.nom} a rempli sa semaine du ${iso(debut)}.` })
+    alert('Semaine envoyée au patron.')
+  }
+
+  return <>
+    <h1>{estPatron ? 'Heures des salariés' : 'Mes heures'}</h1>
+    {estPatron && <select value={cible} onChange={e => setCible(e.target.value)}>
+      <option value={membre!.id}>— Choisir un salarié —</option>
+      {equipe.map(m => <option key={m.id} value={m.id}>{m.prenom} {m.nom}</option>)}</select>}
+    <div className="nav-sem">
+      <button onClick={() => setDebut(new Date(debut.getTime() - 7 * 864e5))}>←</button>
+      <b>Semaine du {debut.toLocaleDateString('fr-FR')}</b>
+      <button onClick={() => setDebut(new Date(debut.getTime() + 7 * 864e5))}>→</button>
+    </div>
+    <table><thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Pause (min)</th><th>Repas</th><th>Total</th><th>Statut</th></tr></thead>
+      <tbody>{jours.map((d, i) => { const l = trouve(d); const ro = estPatron && cible === membre!.id; return <tr key={i}>
+        <td>{JOURS[i]} {d.getDate()}</td>
+        <td><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.debut?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { debut: e.target.value })} /></td>
+        <td><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.fin?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { fin: e.target.value })} /></td>
+        <td><input type="number" min={0} style={{ width: 70 }} disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.pause_minutes ?? ''} onBlur={e => e.target.value !== '' && enregistrer(d, { pause: Number(e.target.value) })} /></td>
+        <td><input type="checkbox" disabled={ro} checked={l?.repas ?? false} onChange={e => enregistrer(d, { repas: e.target.checked })} /></td>
+        <td>{l ? duree(l.minutes_travaillees) : '—'}</td>
+        <td>{l ? (estPatron && !ro ? <button onClick={() => valider(l)}>{l.validation === 'fait' ? 'fait ✓' : 'déc → valider'}</button> : l.validation) : ''}</td>
+      </tr> })}</tbody></table>
+    <p>Total semaine : <b>{duree(total)}</b></p>
+    {!estPatron && <button className="primaire" disabled={!complet} onClick={semaineComplete}>Envoyer ma semaine au patron</button>}
+  </>
+}

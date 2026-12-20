@@ -1,0 +1,238 @@
+// Mode démo : imite l'API Supabase utilisée par l'appli, avec des données stockées dans le navigateur.
+// Reproduit les règles d'accès (patron / salarié) et les règles métier de la migration SQL.
+import { iso, lundi } from './format'
+
+type Row = Record<string, any>
+type Err = { message: string } | null
+const CLE = 'artiko-demo-v1'
+const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
+  'planning', 'chantier_documents', 'documents', 'document_lignes', 'heures_jours', 'soldes_mensuels',
+  'materiel_signalements', 'notifications']
+const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()
+const now = () => new Date().toISOString()
+
+const PLANS: Row[] = [
+  ['palier_1', '1 à 5 salariés', 1, 5, 900, 9000], ['palier_2', '6 à 20 salariés', 6, 20, 1900, 19000],
+  ['palier_3', '21 à 50 salariés', 21, 50, 3900, 39000], ['palier_4', '51 à 100 salariés', 51, 100, 6900, 69000],
+  ['palier_5', '101 à 250 salariés', 101, 250, 12900, 129000], ['palier_6', '251 à 500 salariés', 251, 500, 24900, 249000],
+].map(([code, nom, min, max, m, a], i) => ({ code, nom, min_salaries: min, max_salaries: max, prix_mensuel_cents: m, prix_annuel_cents: a, ordre: i + 1, actif: true }))
+
+interface Etat { users: { id: string; email: string; password: string }[]; session: string | null; t: Record<string, Row[]> }
+let etat: Etat
+const ecouteurs: ((e: string, s: any) => void)[] = []
+
+function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etat)) } catch { /* stockage indisponible : mémoire seule */ } }
+function charger() {
+  try { const s = localStorage.getItem(CLE); if (s) { etat = JSON.parse(s); return } } catch { /* ignore */ }
+  etat = seed(); sauver()
+}
+export function reinitialiserDemo() { try { localStorage.removeItem(CLE) } catch { /* ignore */ } location.reload() }
+
+function seed(): Etat {
+  const t: Record<string, Row[]> = {}; TABLES.forEach(n => t[n] = []); t.plans = PLANS.map(p => ({ ...p }))
+  const E = 'ent-demo', P = 'mem-patron', K = 'mem-karim', L = 'mem-lucas', T = 'mem-thomas'
+  t.entreprises.push({ id: E, nom: 'Dupont Rénovation', created_at: now() })
+  t.abonnements.push({ entreprise_id: E, plan_code: 'palier_1', periodicite: 'mensuel', statut: 'essai', essai_fin: new Date(Date.now() + 11 * 864e5).toISOString() })
+  const m = (id: string, user_id: string | null, role: string, prenom: string, nom: string, poste: string | null) =>
+    t.membres.push({ id, entreprise_id: E, user_id, role, prenom, nom, poste, email: user_id ? (role === 'patron' ? 'patron@demo.artiko.fr' : 'salarie@demo.artiko.fr') : null, actif: true, created_at: now() })
+  m(P, 'u-patron', 'patron', 'Jean', 'Dupont', null); m(K, 'u-sal', 'salarie', 'Karim', 'Benali', 'Carreleur')
+  m(L, null, 'salarie', 'Lucas', 'Martin', 'Plaquiste'); m(T, null, 'salarie', 'Thomas', 'Leroy', 'Maçon')
+  const c = (id: string, nom: string, type: string, ville: string, email: string, tel: string) =>
+    t.clients.push({ id, entreprise_id: E, nom, type, ville, email, telephone: tel, created_at: now() })
+  c('cl1', 'Mme Lefèvre', 'particulier', 'Ancenis', 'lefevre@exemple.fr', '06 12 34 56 78')
+  c('cl2', 'SCI Les Tilleuls', 'professionnel', 'Nantes', 'contact@tilleuls.fr', '02 40 00 11 22')
+  c('cl3', 'M. Garnier', 'particulier', 'Riaillé', 'garnier@exemple.fr', '06 98 76 54 32')
+  const ch = (id: string, nom: string, client_id: string, ville: string, statut: string, debut: string) =>
+    t.chantiers.push({ id, entreprise_id: E, nom, client_id, ville, statut, date_debut: debut, date_fin: null, adresse: '12 rue des Artisans', description: 'Chantier d\'exemple pour la démonstration.', created_at: now() })
+  const lu = lundi()
+  ch('ch1', 'Rénovation salle de bain', 'cl1', 'Ancenis', 'en_cours', iso(lu))
+  ch('ch2', 'Extension maison', 'cl3', 'Riaillé', 'a_planifier', iso(new Date(lu.getTime() + 21 * 864e5)))
+  ch('ch3', 'Ravalement de façade', 'cl2', 'Nantes', 'en_cours', iso(new Date(lu.getTime() - 14 * 864e5)))
+  ;[['ch1', K], ['ch1', L], ['ch3', K], ['ch3', T]].forEach(([chantier_id, membre_id]) => t.chantier_membres.push({ chantier_id, membre_id }))
+  for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (d.getDay() % 6 === 0) continue
+    t.planning.push({ id: uid(), entreprise_id: E, chantier_id: i % 3 === 2 ? 'ch3' : 'ch1', membre_id: K, jour: iso(d), note: null }) }
+  t.documents.push({ id: 'd1', entreprise_id: E, type: 'devis', numero: '2026-0001', client_id: 'cl1', chantier_id: 'ch1', statut: 'accepte', date_emission: iso(new Date(lu.getTime() - 20 * 864e5)), objet: 'Salle de bain complète', created_at: now() })
+  t.documents.push({ id: 'd2', entreprise_id: E, type: 'devis', numero: '2026-0002', client_id: 'cl3', chantier_id: 'ch2', statut: 'envoye', date_emission: iso(new Date(lu.getTime() - 3 * 864e5)), objet: 'Extension 20 m²', created_at: now() })
+  t.documents.push({ id: 'd3', entreprise_id: E, type: 'facture', numero: '2026-0001', client_id: 'cl2', chantier_id: 'ch3', statut: 'paye', date_emission: iso(new Date(lu.getTime() - 9 * 864e5)), objet: 'Acompte ravalement', created_at: now() })
+  const jours = [['08:00', '17:00', true], ['07:30', '16:30', true], ['08:00', '17:30', false], ['08:00', '16:00', true]]
+  jours.forEach(([a, b, repas], i) => { const d = new Date(lu.getTime() + i * 864e5); const pause = 60
+    const [h1, m1] = (a as string).split(':').map(Number), [h2, m2] = (b as string).split(':').map(Number)
+    if (d <= new Date()) t.heures_jours.push({ id: uid(), entreprise_id: E, membre_id: K, jour: iso(d), chantier_id: 'ch1', statut_jour: 'present', debut: a, fin: b, pause_minutes: pause, minutes_travaillees: h2 * 60 + m2 - h1 * 60 - m1 - pause, repas, validation: 'dec', created_at: now() }) })
+  t.materiel_signalements.push({ id: uid(), entreprise_id: E, membre_id: K, chantier_id: 'ch1', description: 'Colle carrelage, 3 sacs de 25 kg', urgent: true, traite: false, created_at: now() })
+  t.notifications.push({ id: uid(), entreprise_id: E, titre: 'Matériel manquant (urgent)', corps: 'Colle carrelage, 3 sacs de 25 kg', lue: false, created_at: now() })
+  return { users: [{ id: 'u-patron', email: 'patron@demo.artiko.fr', password: 'demo' }, { id: 'u-sal', email: 'salarie@demo.artiko.fr', password: 'demo' }], session: null, t }
+}
+
+// ───────── droits d'accès (équivalent des policies RLS) ─────────
+const mesMembres = () => etat.t.membres.filter(m => m.user_id === etat.session && m.actif)
+const mesEnt = () => mesMembres().map(m => m.entreprise_id)
+const patron = (ent: string) => mesMembres().some(m => m.entreprise_id === ent && m.role === 'patron')
+const monMembre = (ent: string) => mesMembres().find(m => m.entreprise_id === ent)?.id
+const chantiersAffectes = (ent: string) => etat.t.chantier_membres.filter(x => x.membre_id === monMembre(ent)).map(x => x.chantier_id)
+
+function visible(table: string, r: Row): boolean {
+  if (table === 'plans') return true
+  const ent = r.entreprise_id ?? etat.t.documents.find(d => d.id === r.document_id)?.entreprise_id ?? etat.t.chantiers.find(c => c.id === r.chantier_id)?.entreprise_id
+  if (table === 'entreprises') return mesEnt().includes(r.id)
+  if (!mesEnt().includes(ent)) return false
+  if (patron(ent)) return true
+  switch (table) {
+    case 'membres': return true
+    case 'chantiers': return chantiersAffectes(ent).includes(r.id)
+    case 'chantier_membres': return r.membre_id === monMembre(ent)
+    case 'chantier_documents': return chantiersAffectes(ent).includes(r.chantier_id)
+    case 'planning': case 'heures_jours': case 'soldes_mensuels': case 'materiel_signalements': return r.membre_id === monMembre(ent)
+    default: return false
+  }
+}
+function ecritureOk(table: string, r: Row): boolean {
+  if (table === 'plans' || table === 'abonnements') return false
+  const ent = r.entreprise_id ?? etat.t.documents.find(d => d.id === r.document_id)?.entreprise_id ?? etat.t.chantiers.find(c => c.id === r.chantier_id)?.entreprise_id
+  if (!mesEnt().includes(ent)) return false
+  if (patron(ent)) return true
+  if (table === 'heures_jours' || table === 'materiel_signalements') return r.membre_id === monMembre(ent)
+  if (table === 'notifications') return true
+  return false
+}
+
+// ───────── règles métier (équivalent des triggers) ─────────
+function palier(ent: string) {
+  const nb = etat.t.membres.filter(m => m.entreprise_id === ent && m.role === 'salarie' && m.actif).length
+  const p = [...etat.t.plans].sort((a, b) => a.max_salaries - b.max_salaries).find(p => p.max_salaries >= Math.max(nb, 1))
+  const a = etat.t.abonnements.find(a => a.entreprise_id === ent); if (a && p) a.plan_code = p.code
+}
+function verifierSalarie(m: Row, id?: string): string | null {
+  if (m.role !== 'salarie' || !m.actif) return null
+  const a = etat.t.abonnements.find(a => a.entreprise_id === m.entreprise_id)
+  if (a && (['annule', 'impaye'].includes(a.statut) || (a.statut === 'essai' && new Date(a.essai_fin) < new Date()))) return 'Abonnement inactif : réactivez-le pour ajouter des salariés.'
+  const nb = etat.t.membres.filter(x => x.entreprise_id === m.entreprise_id && x.role === 'salarie' && x.actif && x.id !== id).length
+  return nb >= 500 ? 'Maximum de 500 salariés atteint. Contactez-nous pour une offre sur mesure.' : null
+}
+const DEFAUTS: Record<string, () => Row> = {
+  clients: () => ({ type: 'particulier', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
+  documents: () => ({ statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
+  heures_jours: () => ({ statut_jour: 'present', validation: 'dec', pause_minutes: 0, minutes_travaillees: 0, repas: false, created_at: now() }),
+  materiel_signalements: () => ({ urgent: false, traite: false, created_at: now() }), notifications: () => ({ lue: false, created_at: now() }),
+  membres: () => ({ actif: true, created_at: now() }), document_lignes: () => ({ quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }),
+}
+const RELATIONS: Record<string, string> = { clients: 'client_id', membres: 'membre_id' }
+
+function jointures(rows: Row[], cols: string): Row[] {
+  const rel = [...cols.matchAll(/(\w+)\(([^)]*)\)/g)].map(m => m[1])
+  if (!rel.length) return rows
+  return rows.map(r => { const o = { ...r }; rel.forEach(n => { const fk = RELATIONS[n]; o[n] = fk && r[fk] ? (etat.t[n].find(x => x.id === r[fk]) ?? null) : null }); return o })
+}
+
+class Requete implements PromiseLike<any> {
+  private op: 'select' | 'insert' | 'update' | 'delete' | 'upsert' = 'select'
+  private cols = '*'; private opts: Row = {}; private payload: any; private filtres: ((r: Row) => boolean)[] = []
+  private tri: [string, boolean] | null = null; private max: number | null = null; private mode: 'liste' | 'single' | 'maybe' = 'liste'
+  private conflit: string[] = []
+  constructor(private table: string) {}
+  select(cols = '*', opts: Row = {}) { if (this.op === 'select') { this.cols = cols; this.opts = opts } else this.cols = cols; return this }
+  insert(p: any) { this.op = 'insert'; this.payload = p; return this }
+  update(p: any) { this.op = 'update'; this.payload = p; return this }
+  delete() { this.op = 'delete'; return this }
+  upsert(p: any, o: Row = {}) { this.op = 'upsert'; this.payload = p; this.conflit = String(o.onConflict ?? 'id').split(','); return this }
+  eq(c: string, v: any) { this.filtres.push(r => r[c] === v); return this }
+  neq(c: string, v: any) { this.filtres.push(r => r[c] !== v); return this }
+  gte(c: string, v: any) { this.filtres.push(r => r[c] >= v); return this }
+  lte(c: string, v: any) { this.filtres.push(r => r[c] <= v); return this }
+  order(c: string, o: Row = {}) { this.tri = [c, o.ascending !== false]; return this }
+  limit(n: number) { this.max = n; return this }
+  single() { this.mode = 'single'; return this }
+  maybeSingle() { this.mode = 'maybe'; return this }
+  then<A, B>(ok?: ((v: any) => A | PromiseLike<A>) | null, ko?: ((e: any) => B | PromiseLike<B>) | null) { return Promise.resolve(this.exec()).then(ok, ko) }
+
+  private fin(rows: Row[], error: Err = null, count?: number) {
+    if (error) return { data: null, error, count: null }
+    if (this.mode === 'single') return rows.length === 1 ? { data: rows[0], error: null } : { data: null, error: { message: 'Aucun résultat' } }
+    if (this.mode === 'maybe') return { data: rows[0] ?? null, error: null }
+    return { data: rows, error: null, count: count ?? null }
+  }
+  private exec() {
+    const tab = etat.t[this.table]; if (!tab) return this.fin([], { message: 'Table inconnue' })
+    const sel = () => { let r = tab.filter(x => visible(this.table, x) && this.filtres.every(f => f(x)))
+      if (this.tri) { const [c, asc] = this.tri; r = [...r].sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1)) }
+      return this.max ? r.slice(0, this.max) : r }
+    if (this.op === 'select') { const r = sel(); return this.opts.head ? { data: null, error: null, count: r.length } : this.fin(jointures(r, this.cols), null, r.length) }
+    if (this.op === 'insert' || this.op === 'upsert') {
+      const sortie: Row[] = []
+      for (const brut of Array.isArray(this.payload) ? this.payload : [this.payload]) {
+        let ligne: Row = { ...(DEFAUTS[this.table]?.() ?? {}), id: uid(), ...brut }
+        const ex = this.op === 'upsert' ? tab.find(x => this.conflit.every(c => x[c] === ligne[c])) : undefined
+        if (!ecritureOk(this.table, ligne)) return this.fin([], { message: 'Accès refusé' })
+        if (this.table === 'heures_jours' && !patron(ligne.entreprise_id)) ligne.validation = 'dec'
+        if (this.table === 'membres') { const e = verifierSalarie(ligne); if (e) return this.fin([], { message: e }) }
+        if (ex) { if (this.table === 'heures_jours' && !patron(ex.entreprise_id)) { if (ex.validation === 'fait') return this.fin([], { message: 'Journée déjà validée par le patron' }); ligne.validation = ex.validation }
+          Object.assign(ex, { ...ligne, id: ex.id }); sortie.push(ex) } else { tab.push(ligne); sortie.push(ligne) }
+        if (this.table === 'materiel_signalements') etat.t.notifications.push({ id: uid(), entreprise_id: ligne.entreprise_id, titre: ligne.urgent ? 'Matériel manquant (urgent)' : 'Matériel manquant', corps: ligne.description, lue: false, created_at: now() })
+        if (this.table === 'membres') palier(ligne.entreprise_id)
+      }
+      sauver(); return this.fin(sortie)
+    }
+    const cibles = sel()
+    if (this.op === 'update') {
+      for (const r of cibles) { if (!ecritureOk(this.table, r)) return this.fin([], { message: 'Accès refusé' })
+        const patch = { ...this.payload }
+        if (this.table === 'heures_jours' && !patron(r.entreprise_id)) { if (r.validation === 'fait') return this.fin([], { message: 'Journée déjà validée par le patron' }); delete patch.validation }
+        if (this.table === 'membres') { const e = verifierSalarie({ ...r, ...patch }, r.id); if (e) return this.fin([], { message: e }) }
+        Object.assign(r, patch); if (this.table === 'membres') palier(r.entreprise_id) }
+      sauver(); return this.fin(cibles)
+    }
+    for (const r of cibles) { if (!ecritureOk(this.table, r)) return this.fin([], { message: 'Accès refusé' })
+      tab.splice(tab.indexOf(r), 1); if (this.table === 'membres') palier(r.entreprise_id) }
+    sauver(); return this.fin(cibles)
+  }
+}
+
+function rpc(nom: string, a: Row) {
+  const u = etat.users.find(x => x.id === etat.session); if (!u) return { data: null, error: { message: 'Non connecté' } }
+  if (nom === 'creer_entreprise') {
+    const E = uid(); etat.t.entreprises.push({ id: E, nom: a.p_nom, created_at: now() })
+    etat.t.abonnements.push({ entreprise_id: E, plan_code: 'palier_1', periodicite: 'mensuel', statut: 'essai', essai_fin: new Date(Date.now() + 14 * 864e5).toISOString() })
+    etat.t.membres.push({ id: uid(), entreprise_id: E, user_id: u.id, role: 'patron', prenom: a.p_prenom, nom: a.p_nom_patron, email: u.email, actif: true, created_at: now() })
+    sauver(); return { data: E, error: null }
+  }
+  if (nom === 'inviter_salarie') {
+    if (!patron(a.p_entreprise)) return { data: null, error: { message: 'Réservé au patron' } }
+    const m = { id: uid(), entreprise_id: a.p_entreprise, user_id: null, role: 'salarie', prenom: a.p_prenom, nom: a.p_nom, poste: a.p_poste, email: null, actif: true, created_at: now() }
+    const e = verifierSalarie(m); if (e) return { data: null, error: { message: e } }
+    etat.t.membres.push(m); palier(m.entreprise_id)
+    const code = Array.from({ length: 10 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('')
+    etat.t.invitations.push({ code, entreprise_id: m.entreprise_id, membre_id: m.id, utilisee: false, expire_le: new Date(Date.now() + 7 * 864e5).toISOString() })
+    sauver(); return { data: code, error: null }
+  }
+  if (nom === 'rejoindre_entreprise') {
+    const inv = etat.t.invitations.find(i => i.code === String(a.p_code).trim().toLowerCase() && !i.utilisee && new Date(i.expire_le) > new Date())
+    if (!inv) return { data: null, error: { message: 'Code invalide ou expiré' } }
+    const m = etat.t.membres.find(x => x.id === inv.membre_id && !x.user_id); if (!m) return { data: null, error: { message: 'Code déjà utilisé' } }
+    m.user_id = u.id; m.email = u.email; inv.utilisee = true; sauver(); return { data: inv.entreprise_id, error: null }
+  }
+  return { data: null, error: { message: 'Fonction inconnue' } }
+}
+
+function notifier(e: string) { const s = etat.session ? { user: { id: etat.session, email: etat.users.find(u => u.id === etat.session)?.email } } : null; ecouteurs.forEach(f => f(e, s)) }
+
+export function creerClientDemo() {
+  charger()
+  return {
+    from: (t: string) => new Requete(t), rpc: async (n: string, a: Row = {}) => rpc(n, a),
+    storage: { from: () => ({ createSignedUrl: async () => ({ data: null, error: { message: 'Documents indisponibles en démo' } }) }) },
+    auth: {
+      getSession: async () => ({ data: { session: etat.session ? { user: { id: etat.session, email: etat.users.find(u => u.id === etat.session)?.email } } : null } }),
+      onAuthStateChange: (f: (e: string, s: any) => void) => { ecouteurs.push(f); return { data: { subscription: { unsubscribe: () => { ecouteurs.splice(ecouteurs.indexOf(f), 1) } } } } },
+      signInWithPassword: async ({ email, password }: Row) => {
+        const u = etat.users.find(x => x.email === String(email).toLowerCase() && x.password === password)
+        if (!u) return { data: {}, error: { message: 'E-mail ou mot de passe incorrect' } }
+        etat.session = u.id; sauver(); notifier('SIGNED_IN'); return { data: { session: {} }, error: null }
+      },
+      signUp: async ({ email, password }: Row) => {
+        if (etat.users.some(x => x.email === String(email).toLowerCase())) return { data: {}, error: { message: 'Cette adresse e-mail est déjà utilisée' } }
+        const u = { id: uid(), email: String(email).toLowerCase(), password }; etat.users.push(u); etat.session = u.id; sauver(); notifier('SIGNED_IN')
+        return { data: { session: {} }, error: null }
+      },
+      signOut: async () => { etat.session = null; sauver(); notifier('SIGNED_OUT'); return { error: null } },
+    },
+  }
+}
