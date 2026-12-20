@@ -8,11 +8,13 @@ export default function Equipe() {
   const [membres, setMembres] = useState<Membre[]>([])
   const [abo, setAbo] = useState<Abonnement | null>(null)
   const [plan, setPlan] = useState<Plan | null>(null)
-  const [f, setF] = useState({ prenom: '', nom: '', poste: '' })
+  const [f, setF] = useState({ prenom: '', nom: '', poste: '', telephone: '', email: '' })
+  const [invits, setInvits] = useState<{ code: string; membre_id: string; telephone: string | null; email: string | null }[]>([])
   const [code, setCode] = useState(''); const [msg, setMsg] = useState('')
 
   async function charger() {
     setMembres(((await supabase.from('membres').select('*').order('created_at')).data ?? []) as Membre[])
+    setInvits(((await supabase.from('invitations').select('code, membre_id, telephone, email').eq('utilisee', false)).data ?? []) as typeof invits)
     const { data: a } = await supabase.from('abonnements').select('*').maybeSingle()
     setAbo(a as Abonnement | null)
     if (a) setPlan(((await supabase.from('plans').select('*').eq('code', a.plan_code).single()).data) as Plan)
@@ -21,7 +23,12 @@ export default function Equipe() {
 
   const lien = window.location.origin
   const messageInstall = (c?: string) => `Bonjour, voici Artiko, notre appli pour les chantiers (pointage, planning, photos, congés).\n\n1) Ouvre ce lien sur ton téléphone : ${lien}\n${c ? `2) Crée ton compte, choisis « J'ai un code d'invitation » et entre ce code : ${c}\n3)` : '2)'} Installe l'appli sur ton écran d'accueil : iPhone (Safari) → bouton Partager → « Sur l'écran d'accueil » ; Android (Chrome) → menu ⋮ → « Installer l'application ».`
-  const [copie, setCopie] = useState(false)
+  const [copie, setCopie] = useState(false); const [coord, setCoord] = useState({ telephone: '', email: '' })
+  const international = (t: string) => { const n = t.replace(/[^\d+]/g, ''); return n.startsWith('+') ? n.slice(1) : n.startsWith('00') ? n.slice(2) : n.startsWith('0') ? '33' + n.slice(1) : n }
+  const liens = (c: string, tel?: string | null, mail?: string | null) => <>
+    {tel && <><a href={`sms:${tel.replace(/\s+/g, '')}?&body=${encodeURIComponent(messageInstall(c))}`}><button>SMS</button></a>{' '}<a href={`https://wa.me/${international(tel)}?text=${encodeURIComponent(messageInstall(c))}`} target="_blank" rel="noreferrer"><button>WhatsApp</button></a>{' '}</>}
+    {mail && <><a href={`mailto:${mail}?subject=${encodeURIComponent('Ton accès Artiko')}&body=${encodeURIComponent(messageInstall(c))}`}><button>E-mail</button></a>{' '}</>}
+    {!tel && !mail && <span className="sous">Pas de téléphone ni d'e-mail.</span>}</>
   async function copier(c?: string) { try { await navigator.clipboard.writeText(messageInstall(c)); setCopie(true); setTimeout(() => setCopie(false), 3000) } catch { setMsg('Copie impossible : sélectionne le texte et copie-le à la main.') } }
 
   const salaries = membres.filter(m => m.role === 'salarie' && m.actif)
@@ -30,7 +37,10 @@ export default function Equipe() {
     e.preventDefault(); setMsg(''); setCode('')
     const { data, error } = await supabase.rpc('inviter_salarie', {
       p_entreprise: entreprise!.id, p_prenom: f.prenom, p_nom: f.nom, p_poste: f.poste })
-    if (error) setMsg(error.message); else { setCode(data as string); setF({ prenom: '', nom: '', poste: '' }); charger() }
+    if (error) return setMsg(error.message)
+    const tel = f.telephone.trim(), mail = f.email.trim()
+    if (tel || mail) await supabase.from('invitations').update({ telephone: tel || null, email: mail || null }).eq('code', data as string)
+    setCode(data as string); setCoord({ telephone: tel, email: mail }); setF({ prenom: '', nom: '', poste: '', telephone: '', email: '' }); charger()
   }
   async function desactiver(id: string) {
     if (confirm('Désactiver ce salarié ? Il ne pourra plus se connecter.')) { await supabase.from('membres').update({ actif: false }).eq('id', id); charger() }
@@ -44,19 +54,22 @@ export default function Equipe() {
       <input required placeholder="Prénom" value={f.prenom} onChange={e => setF({ ...f, prenom: e.target.value })} />
       <input required placeholder="Nom" value={f.nom} onChange={e => setF({ ...f, nom: e.target.value })} />
       <input placeholder="Poste (maçon, électricien…)" value={f.poste} onChange={e => setF({ ...f, poste: e.target.value })} />
+      <input type="tel" placeholder="Téléphone (pour lui envoyer l'invitation)" value={f.telephone} onChange={e => setF({ ...f, telephone: e.target.value })} />
+      <input type="email" placeholder="E-mail (facultatif)" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} />
       <button className="primaire">Inviter</button>
     </form>
     {msg && <p className="alerte">{msg}</p>}
     {code && <div className="bloc"><p className="ok">Code d'invitation à transmettre au salarié (valable 7 jours) : <b>{code}</b></p>
       <p className="sous" style={{ whiteSpace: 'pre-line' }}>{messageInstall(code)}</p>
       <button className="primaire" onClick={() => copier(code)}>{copie ? 'Copié ✓' : 'Copier le message'}</button>{' '}
-      <a href={`sms:?&body=${encodeURIComponent(messageInstall(code))}`}><button>Envoyer par SMS</button></a>{' '}
-      <a href={`https://wa.me/?text=${encodeURIComponent(messageInstall(code))}`} target="_blank" rel="noreferrer"><button>WhatsApp</button></a></div>}
+      {liens(code, coord.telephone, coord.email)}</div>}
     {salaries.length > 0 && <p className="sous">Les salariés déjà inscrits n'ont qu'à installer l'appli : <button className="lien" onClick={() => copier()}>{copie ? 'Message copié ✓' : 'copier le message d\'installation'}</button>.</p>}
     {membres.filter(m => m.actif).map(m => <div className="ligne" key={m.id}>
       <div><b>{m.prenom} {m.nom}</b> <span className="pastille">{m.role}</span>
         <div className="sous">{[m.poste, m.user_id ? m.email : 'invitation en attente'].filter(Boolean).join(' · ')}</div></div>
-      {m.role === 'salarie' && <button onClick={() => desactiver(m.id)}>Désactiver</button>}
+      <div className="actions">
+        {!m.user_id && invits.find(i => i.membre_id === m.id) && (() => { const i = invits.find(x => x.membre_id === m.id)!; return liens(i.code, i.telephone, i.email) })()}
+        {m.role === 'salarie' && <button onClick={() => desactiver(m.id)}>Désactiver</button>}</div>
     </div>)}
   </>
 }
