@@ -58,16 +58,16 @@ export default function Heures() {
       <b>Semaine du {debut.toLocaleDateString('fr-FR')}</b>
       <button onClick={() => setDebut(new Date(debut.getTime() + 7 * 864e5))}>→</button>
     </div>
-    <table><thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Pause (min)</th><th>Repas</th><th>Total</th><th>Statut</th></tr></thead>
+    <table className="table-heures"><thead><tr><th>Jour</th><th>Début</th><th>Fin</th><th>Pause (min)</th><th>Repas</th><th>Total</th><th>Statut</th></tr></thead>
       <tbody>{jours.map((d, i) => { const l = trouve(d); const ro = estPatron && cible === membre!.id; return <tr key={i}>
-        <td>{JOURS[i]} {d.getDate()}</td>
-        <td><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.debut?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { debut: e.target.value })} /></td>
-        <td><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.fin?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { fin: e.target.value })} /></td>
-        <td><input type="number" min={0} style={{ width: 70 }} disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.pause_minutes ?? ''} onBlur={e => e.target.value !== '' && enregistrer(d, { pause: Number(e.target.value) })} /></td>
-        <td><input type="checkbox" disabled={ro} checked={l?.repas ?? false} onChange={e => enregistrer(d, { repas: e.target.checked })} />
+        <td className="h-jour">{JOURS[i]} {d.getDate()}</td>
+        <td data-label="Début"><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.debut?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { debut: e.target.value })} /></td>
+        <td data-label="Fin"><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.fin?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { fin: e.target.value })} /></td>
+        <td data-label="Pause (min)"><input type="number" min={0} style={{ width: 70 }} disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.pause_minutes ?? ''} onBlur={e => e.target.value !== '' && enregistrer(d, { pause: Number(e.target.value) })} /></td>
+        <td data-label="Repas"><input type="checkbox" disabled={ro} checked={l?.repas ?? false} onChange={e => enregistrer(d, { repas: e.target.checked })} />
           {l?.ticket_chemin && <button className="lien" title="Voir le justificatif" onClick={async () => { const u = await urlImage(l.ticket_chemin!); if (u) window.open(u, '_blank') }}>🧾</button>}</td>
-        <td>{l ? duree(l.minutes_travaillees) : '—'}</td>
-        <td>{l ? (estPatron && !ro ? <button onClick={() => valider(l)}>{l.validation === 'fait' ? 'fait ✓' : 'déc → valider'}</button> : l.validation) : ''}</td>
+        <td data-label="Total">{l ? duree(l.minutes_travaillees) : '—'}</td>
+        <td data-label="Statut">{l ? (estPatron && !ro ? <button onClick={() => valider(l)}>{l.validation === 'fait' ? 'fait ✓' : 'déc → valider'}</button> : l.validation) : ''}</td>
       </tr> })}</tbody></table>
     <p>Total semaine : <b>{duree(total)}</b></p>
     {!estPatron && <button className="primaire" disabled={!complet} onClick={semaineComplete}>Envoyer ma semaine au patron</button>}

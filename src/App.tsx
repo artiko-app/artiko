@@ -1,4 +1,4 @@
-import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { configOk, modeDemo, supabase } from './lib/supabase'
 import { reinitialiserDemo } from './lib/demo'
 import { useSession } from './lib/session'
@@ -20,7 +20,8 @@ import { Cgv, Confidentialite, Mentions } from './pages/Legal'
 import { useEffect, useState } from 'react'
 import Journee from './pages/Journee'
 import Absences from './pages/Absences'
-import InstallerAppli from './components/InstallerAppli'
+import InstallerAppli, { dejaInstallee } from './components/InstallerAppli'
+import MenuProfil from './components/MenuProfil'
 import ActiverNotifications from './components/ActiverNotifications'
 import GuideInstall from './components/GuideInstall'
 
@@ -32,10 +33,14 @@ try {
   }
 } catch { /* stockage indisponible : le salarié pourra taper son code */ }
 
+// Un téléphone de salarié (appli installée, ou déjà connecté en salarié) ne voit jamais le site vitrine.
+const appareilSalarie = () => { try { return dejaInstallee() || localStorage.getItem('artiko-appareil') === 'salarie' } catch { return dejaInstallee() } }
+
 export default function App() {
   const { session, chargement, membre, entreprise, estPatron } = useSession()
   const [actif, setActif] = useState(true)
   const navigate = useNavigate()
+  const lieu = useLocation()
   // à chaque connexion / déconnexion on repart de l'accueil
   useEffect(() => { if (!session && /^\/(rejoindre|installer)/.test(window.location.pathname)) return; navigate('/', { replace: true }) }, [session?.user?.id])
   useEffect(() => {
@@ -49,7 +54,23 @@ export default function App() {
       <p>Configuration manquante : copiez <code>.env.example</code> en <code>.env</code> et renseignez l'URL et la clé publique Supabase.</p>
     </div></div>
   )
+  useEffect(() => { if (membre) { try { localStorage.setItem('artiko-appareil', estPatron ? 'patron' : 'salarie') } catch { /* rien */ } } }, [membre?.id, estPatron])
+  const [chef, setChef] = useState<string>()
+  useEffect(() => {
+    if (!membre?.chef_id) { setChef(undefined); return }
+    supabase.from('membres').select('prenom, nom').eq('id', membre.chef_id).maybeSingle().then(({ data }) => setChef(data ? `${(data as { prenom: string }).prenom} ${(data as { nom: string }).nom}` : undefined))
+  }, [membre?.chef_id])
   if (chargement) return <div className="centre">Chargement…</div>
+  if (!session && appareilSalarie()) return (
+    <Routes>
+      <Route path="/rejoindre" element={<Auth mode="inscription" salarie />} />
+      <Route path="/installer" element={<GuideInstall retour="/" />} />
+      <Route path="/mentions-legales" element={<Mentions />} />
+      <Route path="/confidentialite" element={<Confidentialite />} />
+      <Route path="/cgv" element={<Cgv />} />
+      <Route path="*" element={<Auth mode="connexion" appli />} />
+    </Routes>
+  )
   if (!session) return (
     <Routes>
       <Route path="/" element={<Landing />} />
@@ -76,7 +97,11 @@ export default function App() {
     {modeDemo && <div className="bandeau-demo">Version de démonstration : les données restent dans ce navigateur. <button className="lien" onClick={reinitialiserDemo}>Réinitialiser</button></div>}
     {!actif && <div className="bandeau-lecture">Essai terminé ou abonnement inactif : votre espace est en lecture seule. {estPatron ? <NavLink to="/abonnement">Choisir un abonnement</NavLink> : 'Prévenez votre patron.'}</div>}
     <div className={'app' + (estPatron ? '' : ' app-salarie')}>
-      {!estPatron && <header className="haut-appli"><b>Artiko</b><span>{entreprise.nom}</span><button className="lien" onClick={() => supabase.auth.signOut()}>Quitter</button></header>}
+      {!estPatron && <header className="haut-appli">
+        {lieu.pathname !== '/' && <button className="retour" aria-label="Retour" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>←</button>}
+        <b>Artiko</b><span>{entreprise.nom}</span>
+        <MenuProfil membre={membre} entreprise={entreprise.nom} chef={chef} />
+      </header>}
       <aside>
         <div className="logo">Artiko</div>
         <div className="ent">{entreprise.nom}</div>
