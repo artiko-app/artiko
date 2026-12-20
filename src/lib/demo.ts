@@ -121,10 +121,10 @@ function verifierSalarie(m: Row, id?: string): string | null {
 }
 const DEFAUTS: Record<string, () => Row> = {
   clients: () => ({ type: 'particulier', pays: 'FR', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
-  absences: () => ({ statut: 'demande', type: 'conge' }),
+  absences: () => ({ statut: 'demande', type: 'absence', moment: 'jour' }),
   documents: () => ({ categorie_operation: 'PS', donnees_facture: null, date_echeance: null, nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, numero: null, emis_le: null, statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
   heures_jours: () => ({ statut_jour: 'present', validation: 'dec', pause_minutes: 0, minutes_travaillees: 0, repas: false, created_at: now() }),
-  materiel_signalements: () => ({ urgent: false, traite: false, created_at: now() }), notifications: () => ({ lue: false, created_at: now() }),
+  materiel_signalements: () => ({ urgent: false, traite: false, medias: [], created_at: now() }), notifications: () => ({ lue: false, created_at: now() }),
   membres: () => ({ actif: true, created_at: now() }), document_lignes: () => ({ quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }),
 }
 const RELATIONS: Record<string, string> = { clients: 'client_id', membres: 'membre_id' }

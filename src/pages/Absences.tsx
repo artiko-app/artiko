@@ -3,22 +3,34 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { dateFr } from '../lib/format'
 
-interface Abs { id: string; membre_id: string; type: 'conge' | 'absence'; debut: string; fin: string; motif: string | null; statut: 'demande' | 'accepte' | 'refuse'; membres?: { prenom: string; nom: string } | null }
+interface Abs { id: string; membre_id: string; type: 'conge' | 'absence'; moment?: 'jour' | 'matin' | 'apres_midi' | 'heures'; heure_debut?: string | null; heure_fin?: string | null; debut: string; fin: string; motif: string | null; statut: 'demande' | 'accepte' | 'refuse'; membres?: { prenom: string; nom: string } | null }
 const LIB = { demande: 'en attente', accepte: 'accepté', refuse: 'refusé' }
 const TYPES = { conge: 'Congé', absence: 'Absence' }
+const MOMENTS = { jour: 'Journée entière', matin: 'Matin', apres_midi: 'Après-midi', heures: 'Quelques heures' } as const
+const h = (t?: string | null) => (t ?? '').slice(0, 5).replace(':', 'h')
+function quand(a: Abs) {
+  if (a.moment === 'matin') return `le ${dateFr(a.debut)}, le matin`
+  if (a.moment === 'apres_midi') return `le ${dateFr(a.debut)}, l’après-midi`
+  if (a.moment === 'heures') return `le ${dateFr(a.debut)} de ${h(a.heure_debut)} à ${h(a.heure_fin)}`
+  return a.debut === a.fin ? `le ${dateFr(a.debut)}` : `du ${dateFr(a.debut)} au ${dateFr(a.fin)}`
+}
+const VIDE = { moment: 'jour', debut: '', fin: '', hd: '08:00', hf: '10:00', motif: '' }
 
 export default function Absences() {
   const { membre, estPatron, entreprise } = useSession()
   const [liste, setListe] = useState<Abs[]>([])
-  const [f, setF] = useState({ type: 'conge', debut: '', fin: '', motif: '' }); const [msg, setMsg] = useState('')
+  const [f, setF] = useState<typeof VIDE>(VIDE); const [msg, setMsg] = useState('')
   const charger = async () => setListe(((await supabase.from('absences').select('*, membres(prenom, nom)').order('debut', { ascending: false })).data ?? []) as Abs[])
   useEffect(() => { charger() }, [])
 
   async function demander(e: FormEvent) {
     e.preventDefault(); setMsg('')
-    if (f.fin < f.debut) return setMsg('La date de fin est avant la date de début.')
-    const { error } = await supabase.from('absences').insert({ entreprise_id: entreprise!.id, membre_id: membre!.id, type: f.type, debut: f.debut, fin: f.fin, motif: f.motif || null })
-    if (error) setMsg(error.message); else { setF({ type: 'conge', debut: '', fin: '', motif: '' }); charger() }
+    const fin = f.moment === 'jour' ? f.fin : f.debut
+    if (fin < f.debut) return setMsg('La date de fin est avant la date de début.')
+    if (f.moment === 'heures' && f.hf <= f.hd) return setMsg('L’heure de fin doit être après l’heure de début.')
+    const { error } = await supabase.from('absences').insert({ entreprise_id: entreprise!.id, membre_id: membre!.id, type: 'absence', moment: f.moment, debut: f.debut, fin,
+      heure_debut: f.moment === 'heures' ? f.hd : null, heure_fin: f.moment === 'heures' ? f.hf : null, motif: f.motif || null })
+    if (error) setMsg(error.message); else { setF(VIDE); charger() }
   }
   async function decider(id: string, statut: 'accepte' | 'refuse') { await supabase.from('absences').update({ statut }).eq('id', id); charger() }
   async function annuler(id: string) { if (confirm('Annuler cette demande ?')) { await supabase.from('absences').delete().eq('id', id); charger() } }
@@ -28,16 +40,22 @@ export default function Absences() {
     <h1>{estPatron ? 'Absences et congés' : 'Mes absences'}</h1>
     {estPatron && attente > 0 && <p className="alerte">{attente} demande{attente > 1 ? 's' : ''} en attente.</p>}
     {!estPatron && <form className="grille" onSubmit={demander}>
-      <select value={f.type} onChange={e => setF({ ...f, type: e.target.value })}><option value="conge">Demande de congé</option><option value="absence">Absence à signaler</option></select>
-      <label>Du<input required type="date" value={f.debut} onChange={e => setF({ ...f, debut: e.target.value, fin: f.fin || e.target.value })} /></label>
-      <label>Au<input required type="date" min={f.debut} value={f.fin} onChange={e => setF({ ...f, fin: e.target.value })} /></label>
-      <input placeholder="Motif (facultatif)" value={f.motif} onChange={e => setF({ ...f, motif: e.target.value })} />
-      <button className="primaire">Envoyer au patron</button>
+      <div className="pleine segments" role="group" aria-label="Quelle partie de la journée">
+        {(Object.keys(MOMENTS) as (keyof typeof MOMENTS)[]).map(k => <button type="button" key={k} className={f.moment === k ? 'actif' : ''} onClick={() => setF({ ...f, moment: k })}>{MOMENTS[k]}</button>)}
+      </div>
+      {f.moment === 'jour'
+        ? <><label>Du<input required type="date" value={f.debut} onChange={e => setF({ ...f, debut: e.target.value, fin: f.fin || e.target.value })} /></label>
+            <label>Au<input required type="date" min={f.debut} value={f.fin} onChange={e => setF({ ...f, fin: e.target.value })} /></label></>
+        : <label className="pleine">Le<input required type="date" value={f.debut} onChange={e => setF({ ...f, debut: e.target.value })} /></label>}
+      {f.moment === 'heures' && <><label>De<input required type="time" value={f.hd} onChange={e => setF({ ...f, hd: e.target.value })} /></label>
+        <label>À<input required type="time" value={f.hf} onChange={e => setF({ ...f, hf: e.target.value })} /></label></>}
+      <input className="pleine" placeholder="Motif (facultatif)" value={f.motif} onChange={e => setF({ ...f, motif: e.target.value })} />
+      <button className="primaire pleine">Envoyer au patron</button>
     </form>}
     {msg && <p className="alerte">{msg}</p>}
     {liste.length === 0 && <p className="sous">Aucune demande pour le moment.</p>}
     {liste.map(a => <div className="ligne" key={a.id}>
-      <div><b>{estPatron ? `${a.membres?.prenom ?? ''} ${a.membres?.nom ?? ''} · ` : ''}{TYPES[a.type]} du {dateFr(a.debut)} au {dateFr(a.fin)}</b> <span className="statut-abs">{LIB[a.statut]}</span>
+      <div><b>{estPatron ? `${a.membres?.prenom ?? ''} ${a.membres?.nom ?? ''} · ` : ''}{TYPES[a.type]} {quand(a)}</b> <span className="statut-abs">{LIB[a.statut]}</span>
         {a.motif && <div className="sous">{a.motif}</div>}</div>
       {estPatron && a.statut === 'demande' && <div className="actions"><button className="primaire" onClick={() => decider(a.id, 'accepte')}>Accepter</button><button onClick={() => decider(a.id, 'refuse')}>Refuser</button></div>}
       {estPatron && a.statut !== 'demande' && <button onClick={() => decider(a.id, a.statut === 'accepte' ? 'refuse' : 'accepte')}>{a.statut === 'accepte' ? 'Passer en refusé' : 'Passer en accepté'}</button>}

@@ -172,3 +172,11 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
 .profil-menu button:hover, .profil-menu a:hover { background: #20232b }
 .profil-info { padding: 8px 10px; color: #9aa3b2; font-size: 13px; white-space: normal }
 .profil-sortie { color: #f87171 !important; border-top: 1px solid #262a33 !important; border-radius: 0 0 10px 10px !important; margin-top: 4px }
+
+/* Absences par moment, matériel avec photos */
+.pleine { grid-column: 1 / -1 }
+.segments { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.segments button { padding: 12px 8px; border-radius: 12px; border: 1px solid #2b303b; background: #17181c; color: #cbd5e1; font-size: 15px }
+.segments button.actif { background: #1d4ed8; border-color: #3b82f6; color: #fff; font-weight: 700 }
+.choisis { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
+.choisis .pastille { display: inline-flex; gap: 6px; align-items: center }
