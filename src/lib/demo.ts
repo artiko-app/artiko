@@ -232,6 +232,7 @@ export function creerClientDemo() {
         const u = { id: uid(), email: String(email).toLowerCase(), password }; etat.users.push(u); etat.session = u.id; sauver(); notifier('SIGNED_IN')
         return { data: { session: {} }, error: null }
       },
+      signInWithOAuth: async () => ({ data: {}, error: { message: 'Connexion Google indisponible dans la démo' } }),
       signOut: async () => { etat.session = null; sauver(); notifier('SIGNED_OUT'); return { error: null } },
     },
   }

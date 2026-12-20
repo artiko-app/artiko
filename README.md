@@ -45,3 +45,10 @@ ne pas définir `VITE_DEMO` et renseigner `.env` (Supabase).
 Le fichier `.env` contient l'URL et la clé publique du projet « Application Artiko ». Il n'est PAS envoyé sur GitHub (.gitignore).
 Pour Cloudflare Pages, créer les deux variables `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` avec ces valeurs.
 Après la mise en ligne : Supabase > Authentication > URL Configuration : mettre l'adresse du site dans « Site URL ».
+
+## Connexion Google
+Le bouton « Continuer avec Google » utilise Supabase Auth. À configurer une fois :
+1. Google Cloud Console > APIs et services > Identifiants > ID client OAuth (application Web).
+   URI de redirection autorisée : `https://<ref-projet>.supabase.co/auth/v1/callback`.
+2. Supabase > Authentication > Sign In / Providers > Google : activer, coller l'ID client et le secret client.
+3. Supabase > Authentication > URL Configuration : Site URL = adresse du site.
