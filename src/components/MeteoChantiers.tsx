@@ -7,7 +7,7 @@ const JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
 const dj = (iso: string) => new Date(iso + 'T12:00:00')
 const arrondi = (n: number) => Math.round(n)
 
-export default function MeteoChantiers() {
+export default function MeteoChantiers({ titre = 'Météo des chantiers' }: { titre?: string }) {
   const [chantiers, setChantiers] = useState<Ch[] | null>(null)
   const [choix, setChoix] = useState<string | null>(null)
   const [prev, setPrev] = useState<Prevision | null>(null)
@@ -50,7 +50,7 @@ export default function MeteoChantiers() {
     bande.current.scrollLeft = jourActif === aujourdhui && i > 1 ? (i - 1) * 64 : 0
   }, [jourActif, prev]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (chantiers && chantiers.length === 0) return <section className="meteo"><h2>Météo des chantiers</h2><p className="sous">Crée un chantier avec son adresse pour voir la météo sur place.</p></section>
+  if (chantiers && chantiers.length === 0) return <section className="meteo"><h2>{titre}</h2><p className="sous">Crée un chantier avec son adresse pour voir la météo sur place.</p></section>
   const jMaintenant = prev?.maintenant
   return <section className="meteo">
     <h2>Météo des chantiers</h2>

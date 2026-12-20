@@ -7,6 +7,7 @@ import Photos from '../components/Photos'
 import Avancement from '../components/Avancement'
 import { ouvrirDocument, telechargerDocument } from '../lib/fichiers'
 import { estVideo, urlImage } from '../lib/photos'
+import MeteoChantiers from '../components/MeteoChantiers'
 
 interface Ch { id: string; nom: string; adresse: string | null; code_postal: string | null; ville: string | null; description: string | null }
 interface Doc { id: string; nom: string; chemin: string; chantier_id: string }
@@ -92,6 +93,8 @@ export default function Journee() {
         </div>
       </article>
     })}
+
+    {tries.length > 0 && <MeteoChantiers titre="Météo de mes chantiers" />}
 
     <div className="acc-tuiles">
       <NavLink to="/materiel"><span>🧰</span>Matériel manquant</NavLink>

@@ -9,7 +9,7 @@ const VIDE = { nom: '', type: 'particulier', email: '', telephone: '', adresse: 
 const chiffres = (s: string) => s.replace(/\D/g, '')
 
 export default function Clients() {
-  const { confirmer } = useDialogues()
+  const { confirmer, informer } = useDialogues()
   const { entreprise } = useSession()
   const [liste, setListe] = useState<Client[]>([])
   const [f, setF] = useState(VIDE)
@@ -60,12 +60,17 @@ export default function Clients() {
       {msg && <p className="alerte pleine">{msg}</p>}
       <div className="eq-valider pleine"><button className="primaire">{modif ? '✔ Enregistrer' : '✔ Ajouter ce client'}</button><button type="button" onClick={fermer}>✕ Annuler</button></div>
     </form>}
-    {liste.map(c => <div className="ligne" key={c.id}>
-      <div><b>{c.nom}</b> <span className="pastille">{c.type}</span>
-        {c.type === 'professionnel' && !c.siren && !c.siret && <span className="badge"> SIREN manquant</span>}
-        {(!c.adresse || !c.code_postal || !c.ville) && <span className="badge"> adresse incomplète</span>}
-        <div className="sous">{[c.email, c.telephone, [c.adresse, c.code_postal, c.ville].filter(Boolean).join(' '), c.siren ? `SIREN ${c.siren}` : null].filter(Boolean).join(' · ')}</div></div>
-      <div className="actions actions-col"><button onClick={() => modifier(c)}>✏️ Modifier</button><button className="danger" onClick={() => supprimer(c.id)}>🗑 Supprimer</button></div>
-    </div>)}
+    <div className="cli-liste">{liste.map(c => {
+      const manque = [c.type === 'professionnel' && !c.siren && !c.siret ? 'le SIREN' : '', !c.adresse || !c.code_postal || !c.ville ? 'l’adresse complète' : ''].filter(Boolean)
+      const lieu = [c.adresse, c.code_postal, c.ville].filter(Boolean).join(' ')
+      return <div className="cli" key={c.id}>
+        <div className="cli-nom"><b>{c.type === 'professionnel' ? '🏢' : '🏠'} {c.nom}</b><span className="sous">{c.ville || ' '}{manque.length > 0 && <button className="cli-warn" aria-label="Infos manquantes" onClick={() => informer('À compléter', `Il manque ${manque.join(' et ')} pour ${c.nom}. Appuie sur ✏️ pour les ajouter.`)}> ⚠️ à compléter</button>}</span></div>
+        <a className={'cli-rond' + (c.telephone ? '' : ' off')} aria-label="Appeler" href={c.telephone ? `tel:${c.telephone.replace(/\s+/g, '')}` : undefined}>📞</a>
+        <a className={'cli-rond' + (c.email ? '' : ' off')} aria-label="Écrire" href={c.email ? `mailto:${c.email}` : undefined}>✉️</a>
+        <a className={'cli-rond' + (lieu ? '' : ' off')} aria-label="Itinéraire" target="_blank" rel="noreferrer" href={lieu ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lieu)}` : undefined}>📍</a>
+        <button className="cli-rond" aria-label="Modifier" onClick={() => modifier(c)}>✏️</button>
+        <button className="cli-rond danger" aria-label="Supprimer" onClick={() => supprimer(c.id)}>🗑</button>
+      </div>
+    })}</div>
   </>
 }

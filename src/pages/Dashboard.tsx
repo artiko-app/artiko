@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import MeteoChantiers from '../components/MeteoChantiers'
+import Demarrage from '../components/Demarrage'
 
 export default function Dashboard() {
   const { entreprise, peut } = useSession()
@@ -33,6 +34,7 @@ export default function Dashboard() {
       <Link key={to} to={to} className="kpi kpi-photo" style={{ ['--photo' as string]: `url(https://images.unsplash.com/photo-${photo}?auto=format&fit=crop&w=600&q=60)` }}>
         <b>{n}</b>{nom}</Link>)}
     </div>
+    <Demarrage />
     <MeteoChantiers />
   </>
 }

@@ -389,3 +389,21 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
 .droit .ico { font-size: 22px } .droit .txt { display: flex; flex-direction: column; flex: 1 } .droit .txt i { font-style: normal; font-size: 12px; color: #8b93a1 }
 .droit .coche { width: 26px; height: 26px; border-radius: 8px; border: 1px solid #3a4150; display: grid; place-items: center; color: #fff; font-weight: 800 }
 .droit.on { background: #12284f; border-color: #3b6fd4 } .droit.on .coche { background: #1d4ed8; border-color: #3b82f6 }
+/* guide de démarrage */
+.demarrage { background: var(--carte); border: 1px solid #2b4a85; border-radius: 16px; padding: 14px; margin: 16px 0 }
+.demarrage header { display: flex; align-items: center; gap: 10px } .demarrage header b { flex: 1; font-size: 17px }
+.demarrage-barre { height: 6px; background: #1c1f26; border-radius: 9px; margin: 10px 0 8px; overflow: hidden } .demarrage-barre i { display: block; height: 100%; background: #3b82f6; border-radius: 9px }
+.etape { display: flex; align-items: center; gap: 12px; padding: 10px 6px; text-decoration: none; color: var(--texte); border-top: 1px solid #1c1f26 }
+.etape > span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #16315f; color: #93c5fd; font-weight: 800; flex: 0 0 auto }
+.etape div { flex: 1; display: flex; flex-direction: column } .etape i { font-style: normal; font-size: 13px; color: #8b93a1 } .etape em { font-style: normal; color: #93c5fd; font-size: 22px }
+.etape.fait { opacity: .55 } .etape.fait > span { background: #14532d; color: #86efac }
+/* clients : liste compacte, tout en ronds */
+.cli-liste { display: flex; flex-direction: column; gap: 8px }
+.cli { display: flex; align-items: center; gap: 6px; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 8px 10px }
+.cli-av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: #16315f; flex: 0 0 auto; margin-right: 4px } .cli-av.professionnel { background: #2a1f4d }
+.cli-nom { flex: 1; min-width: 0; display: flex; flex-direction: column } .cli-nom b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .cli-nom .sous { font-size: 12px }
+.cli-rond { flex: 0 0 auto; width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-size: 16px; text-decoration: none; background: #17181c; border: 1px solid var(--bord); color: inherit }
+.cli-rond.off { opacity: .28; pointer-events: none } .cli-rond.alerte { background: #3a2a10; border-color: #7a5a14 } .cli-rond.danger { border-color: #4a1d1d }
+@media (max-width: 400px) { .cli { gap: 4px; padding: 8px } .cli-rond { width: 33px; height: 33px; font-size: 15px } .cli-av { width: 38px; height: 38px } }
+.cli-warn { background: none; border: 0; padding: 0; color: #f0b429; font-size: 12px; margin-left: 6px }
+@media (max-width: 400px) { .cli-rond { width: 31px; height: 31px; font-size: 14px } .cli { gap: 4px; padding: 8px 8px } }
