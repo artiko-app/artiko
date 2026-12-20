@@ -58,7 +58,7 @@ export default function MeteoChantiers() {
     {ch && <div className="meteo-carte">
       <div className="meteo-lieu">📍 {[ch.ville, ch.code_postal].filter(Boolean).join(' ') || ch.adresse || ch.nom}</div>
       {etat === 'charge' && <p className="sous">Chargement de la météo…</p>}
-      {etat === 'sans-lieu' && <p className="sous">Ajoute l’adresse ou la ville de ce chantier pour voir la météo sur place.</p>}
+      {etat === 'sans-lieu' && <p className="sous">Position du chantier introuvable : vérifie son adresse et sa ville.</p>}
       {etat === 'erreur' && <p className="sous">Météo indisponible pour le moment. <button className="lien" onClick={() => { setEtat('charge'); charger() }}>Réessayer</button></p>}
       {prev && jMaintenant && <>
         <div className="meteo-maint">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import MeteoChantiers from '../components/MeteoChantiers'
@@ -23,11 +24,14 @@ export default function Dashboard() {
 
   return <>
     <h1>Tableau de bord — {entreprise?.nom}</h1>
-    <div className="kpis">
-      <div className="kpi"><b>{k.chantiers}</b>chantiers en cours</div>
-      <div className="kpi"><b>{k.clients}</b>clients</div>
-      <div className="kpi"><b>{k.devis}</b>devis en attente de réponse</div>
-      <div className="kpi"><b>{k.materiel}</b>demandes de matériel</div>
+    <div className="kpis">{([
+      ['/chantiers', k.chantiers, 'chantiers en cours', '1504307651254-35680f356dfd'],
+      ['/clients', k.clients, 'clients', '1556761175-5973dc0f32e7'],
+      ['/devis', k.devis, 'devis en attente de réponse', '1554224155-6726b3ff858f'],
+      ['/materiel', k.materiel, 'demandes de matériel', '1530124566582-a618bc2615dc'],
+    ] as const).map(([to, n, nom, photo]) =>
+      <Link key={to} to={to} className="kpi kpi-photo" style={{ ['--photo' as string]: `url(https://images.unsplash.com/photo-${photo}?auto=format&fit=crop&w=600&q=60)` }}>
+        <b>{n}</b>{nom}</Link>)}
     </div>
     <MeteoChantiers />
   </>
