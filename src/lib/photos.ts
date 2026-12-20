@@ -18,3 +18,21 @@ export async function urlImage(chemin: string): Promise<string | null> {
   const { data } = await supabase.storage.from('documents').createSignedUrl(chemin, 600)
   return data?.signedUrl ?? null
 }
+
+const EXT_VIDEO = /\.(mp4|mov|m4v|webm)$/i
+export const estVideo = (chemin: string) => EXT_VIDEO.test(chemin)
+export const MAX_VIDEO = 50 * 1024 * 1024
+
+/** Envoie une photo (réduite) ou une vidéo (telle quelle, 50 Mo max) et renvoie son chemin dans le stockage. */
+export async function envoyerMedia(f: File, entrepriseId: string, chantierId: string): Promise<string> {
+  const base = `${entrepriseId}/photos/${chantierId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  if (f.type.startsWith('video/')) {
+    if (f.size > MAX_VIDEO) throw new Error(`${f.name} dépasse 50 Mo : raccourcis la vidéo.`)
+    const ext = (f.name.match(EXT_VIDEO)?.[1] ?? (f.type.includes('quicktime') ? 'mov' : f.type.includes('webm') ? 'webm' : 'mp4')).toLowerCase()
+    const chemin = `${base}.${ext}`
+    const { error } = await supabase.storage.from('documents').upload(chemin, f, { contentType: f.type || 'video/mp4' })
+    if (error) throw new Error(error.message)
+    return chemin
+  }
+  const chemin = `${base}.jpg`; await envoyerImage(f, chemin); return chemin
+}
