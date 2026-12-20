@@ -1,3 +1,4 @@
+import Photos from '../components/Photos'
 import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
@@ -5,12 +6,13 @@ import { STATUTS_CHANTIER, dateFr } from '../lib/format'
 import type { Chantier, Client, Membre } from '../lib/types'
 
 export default function Chantiers() {
-  const { entreprise } = useSession()
+  const { entreprise, membre } = useSession()
   const [liste, setListe] = useState<Chantier[]>([])
   const [clients, setClients] = useState<Client[]>([])
   const [equipe, setEquipe] = useState<Membre[]>([])
   const [affectes, setAffectes] = useState<Record<string, string[]>>({})
   const [f, setF] = useState({ nom: '', client_id: '', ville: '', date_debut: '' })
+  const [photosDe, setPhotosDe] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
 
   async function charger() {
@@ -62,6 +64,8 @@ export default function Chantiers() {
         {equipe.map(m => <button key={m.id} className={'puce' + (affectes[c.id]?.includes(m.id) ? ' on' : '')} onClick={() => basculer(c.id, m.id)}>
           {m.prenom} {m.nom}</button>)}
       </div>
+      <p><button className="lien" onClick={() => setPhotosDe(photosDe === c.id ? null : c.id)}>{photosDe === c.id ? 'Masquer les photos' : '📷 Photos du chantier'}</button></p>
+      {photosDe === c.id && <Photos chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre?.id} ajout />}
     </div>)}
   </>
 }

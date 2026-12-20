@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { duree, iso, lundi, minutesEntre } from '../lib/format'
+import { urlImage } from '../lib/photos'
 import type { HeureJour, Membre } from '../lib/types'
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi']
@@ -63,7 +64,8 @@ export default function Heures() {
         <td><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.debut?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { debut: e.target.value })} /></td>
         <td><input type="time" disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.fin?.slice(0, 5) ?? ''} onBlur={e => e.target.value && enregistrer(d, { fin: e.target.value })} /></td>
         <td><input type="number" min={0} style={{ width: 70 }} disabled={ro || l?.validation === 'fait' && !estPatron} defaultValue={l?.pause_minutes ?? ''} onBlur={e => e.target.value !== '' && enregistrer(d, { pause: Number(e.target.value) })} /></td>
-        <td><input type="checkbox" disabled={ro} checked={l?.repas ?? false} onChange={e => enregistrer(d, { repas: e.target.checked })} /></td>
+        <td><input type="checkbox" disabled={ro} checked={l?.repas ?? false} onChange={e => enregistrer(d, { repas: e.target.checked })} />
+          {l?.ticket_chemin && <button className="lien" title="Voir le justificatif" onClick={async () => { const u = await urlImage(l.ticket_chemin!); if (u) window.open(u, '_blank') }}>🧾</button>}</td>
         <td>{l ? duree(l.minutes_travaillees) : '—'}</td>
         <td>{l ? (estPatron && !ro ? <button onClick={() => valider(l)}>{l.validation === 'fait' ? 'fait ✓' : 'déc → valider'}</button> : l.validation) : ''}</td>
       </tr> })}</tbody></table>

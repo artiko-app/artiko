@@ -4,10 +4,11 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v3'
+const CLE = 'artiko-demo-v4'
 const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
-  'materiel_signalements', 'notifications']
+  'materiel_signalements', 'notifications', 'chantier_photos', 'absences']
+const fichiersDemo = new Map<string, string>()
 const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()
 const now = () => new Date().toISOString()
 
@@ -49,7 +50,7 @@ function seed(): Etat {
   ch('ch2', 'Extension maison', 'cl3', 'Riaillé', 'a_planifier', iso(new Date(lu.getTime() + 21 * 864e5)))
   ch('ch3', 'Ravalement de façade', 'cl2', 'Nantes', 'en_cours', iso(new Date(lu.getTime() - 14 * 864e5)))
   ;[['ch1', K], ['ch1', L], ['ch3', K], ['ch3', T]].forEach(([chantier_id, membre_id]) => t.chantier_membres.push({ chantier_id, membre_id }))
-  for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (d.getDay() % 6 === 0) continue
+  for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (i > 0 && d.getDay() % 6 === 0) continue
     t.planning.push({ id: uid(), entreprise_id: E, chantier_id: i % 3 === 2 ? 'ch3' : 'ch1', membre_id: K, jour: iso(d), note: null }) }
   t.documents.push({ id: 'd1', entreprise_id: E, type: 'devis', numero: 'DEV-2026-0001', emis_le: now(), nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, client_id: 'cl1', chantier_id: 'ch1', statut: 'accepte', date_emission: iso(new Date(lu.getTime() - 20 * 864e5)), objet: 'Salle de bain complète', created_at: now() })
   t.documents.push({ id: 'd2', entreprise_id: E, type: 'devis', numero: 'DEV-2026-0002', emis_le: now(), nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, client_id: 'cl3', chantier_id: 'ch2', statut: 'envoye', date_emission: iso(new Date(lu.getTime() - 3 * 864e5)), objet: 'Extension 20 m²', created_at: now() })
@@ -80,7 +81,8 @@ function visible(table: string, r: Row): boolean {
     case 'membres': return true
     case 'chantiers': return chantiersAffectes(ent).includes(r.id)
     case 'chantier_membres': return r.membre_id === monMembre(ent)
-    case 'chantier_documents': return chantiersAffectes(ent).includes(r.chantier_id)
+    case 'chantier_documents': case 'chantier_photos': return chantiersAffectes(ent).includes(r.chantier_id)
+    case 'absences': return r.membre_id === monMembre(ent)
     case 'planning': case 'heures_jours': case 'soldes_mensuels': case 'materiel_signalements': return r.membre_id === monMembre(ent)
     default: return false
   }
@@ -91,6 +93,8 @@ function ecritureOk(table: string, r: Row): boolean {
   if (!mesEnt().includes(ent)) return false
   if (patron(ent)) return true
   if (table === 'heures_jours' || table === 'materiel_signalements') return r.membre_id === monMembre(ent)
+  if (table === 'chantier_photos') return r.membre_id === monMembre(ent) && chantiersAffectes(ent).includes(r.chantier_id)
+  if (table === 'absences') return r.membre_id === monMembre(ent) && (r.statut ?? 'demande') === 'demande'
   if (table === 'notifications') return true
   return false
 }
@@ -110,6 +114,7 @@ function verifierSalarie(m: Row, id?: string): string | null {
 }
 const DEFAUTS: Record<string, () => Row> = {
   clients: () => ({ type: 'particulier', pays: 'FR', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
+  absences: () => ({ statut: 'demande', type: 'conge' }),
   documents: () => ({ categorie_operation: 'PS', donnees_facture: null, date_echeance: null, nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, numero: null, emis_le: null, statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
   heures_jours: () => ({ statut_jour: 'present', validation: 'dec', pause_minutes: 0, minutes_travaillees: 0, repas: false, created_at: now() }),
   materiel_signalements: () => ({ urgent: false, traite: false, created_at: now() }), notifications: () => ({ lue: false, created_at: now() }),
@@ -250,7 +255,9 @@ export function creerClientDemo() {
   charger()
   return {
     from: (t: string) => new Requete(t), rpc: async (n: string, a: Row = {}) => rpc(n, a),
-    storage: { from: () => ({ createSignedUrl: async () => ({ data: null, error: { message: 'Documents indisponibles en démo' } }) }) },
+    storage: { from: () => ({
+      upload: async (chemin: string, blob: Blob) => { fichiersDemo.set(chemin, URL.createObjectURL(blob)); return { data: { path: chemin }, error: null } },
+      createSignedUrl: async (chemin: string) => fichiersDemo.has(chemin) ? { data: { signedUrl: fichiersDemo.get(chemin)! }, error: null } : { data: null, error: { message: 'Fichier indisponible en démo (il disparaît au rechargement)' } } }) },
     auth: {
       getSession: async () => ({ data: { session: etat.session ? { user: { id: etat.session, email: etat.users.find(u => u.id === etat.session)?.email } } : null } }),
       onAuthStateChange: (f: (e: string, s: any) => void) => { ecouteurs.push(f); return { data: { subscription: { unsubscribe: () => { ecouteurs.splice(ecouteurs.indexOf(f), 1) } } } } },

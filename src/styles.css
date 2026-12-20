@@ -80,3 +80,8 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
 .legal h2{margin-top:22px;font-size:18px}
 .legal a{color:#93c5fd}
 .aco{color:#fbbf24}
+
+.photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bord) }
+.bouton-fichier { display: inline-block; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--bord); cursor: pointer; background: #17181c; color: var(--texte) }
+.statut-abs { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--bord) }
