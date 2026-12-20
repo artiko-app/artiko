@@ -53,14 +53,24 @@ export default function Equipe() {
     }
     setCode(data as string); setCoord({ telephone: tel, email: mail }); setF({ prenom: '', nom: '', poste: '', telephone: '', email: '', fonction: 'ouvrier', chef_id: '' }); charger()
   }
-  async function desactiver(id: string) {
-    if (confirm('Désactiver ce salarié ? Il ne pourra plus se connecter.')) { await supabase.from('membres').update({ actif: false }).eq('id', id); charger() }
+  async function desactiver(m: Membre) {
+    if (confirm(`Retirer ${m.prenom} de l'équipe ? Il ne pourra plus se connecter, mais ses heures et son historique sont gardés.`)) { await supabase.from('membres').update({ actif: false }).eq('id', m.id); charger() }
+  }
+  async function reactiver(m: Membre) {
+    const { error } = await supabase.from('membres').update({ actif: true }).eq('id', m.id)
+    setMsg(error ? error.message : ''); charger()
+  }
+  async function supprimer(m: Membre) {
+    if (!confirm(`Supprimer définitivement ${m.prenom} ${m.nom} ?\n\nSes heures, absences, signalements et affectations aux chantiers seront effacés. Cette action est irréversible.\n\nPour garder l'historique, annule et choisis plutôt « Retirer de l'équipe ».`)) return
+    const { error } = await supabase.from('membres').delete().eq('id', m.id)
+    setMsg(error ? error.message : `${m.prenom} ${m.nom} a été supprimé.`); charger()
   }
 
   return <>
     <h1>Équipe</h1>
     {plan && <p className="sous">Formule <b>{plan.nom}</b> : {salaries.length} / {plan.max_salaries} salarié(s).
       {abo?.statut === 'essai' && ' Essai gratuit en cours.'}</p>}
+    <details className="eq-inviter" open={salaries.length === 0}><summary>＋ Inviter un salarié</summary>
     <form className="grille" onSubmit={inviter}>
       <input required placeholder="Prénom" value={f.prenom} onChange={e => setF({ ...f, prenom: e.target.value })} />
       <input required placeholder="Nom" value={f.nom} onChange={e => setF({ ...f, nom: e.target.value })} />
@@ -71,8 +81,8 @@ export default function Equipe() {
         <option value="">Chef d'équipe : aucun</option>{chefs.map(c => <option key={c.id} value={c.id}>Chef : {c.prenom} {c.nom}</option>)}</select>}
       <input type="tel" placeholder="Téléphone (pour lui envoyer l'invitation)" value={f.telephone} onChange={e => setF({ ...f, telephone: e.target.value })} />
       <input type="email" placeholder="E-mail (facultatif)" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} />
-      <button className="primaire">Inviter</button>
-    </form>
+      <button className="primaire">Envoyer l’invitation</button>
+    </form></details>
     {msg && <p className="alerte">{msg}</p>}
     {code && <div className="bloc"><p className="ok">Code d'invitation à transmettre au salarié (valable 7 jours) : <b>{code}</b></p>
       <p className="sous" style={{ whiteSpace: 'pre-line' }}>{messageInstall(code)}</p>
@@ -80,21 +90,36 @@ export default function Equipe() {
       {liens(code, coord.telephone, coord.email)}</div>}
     {salaries.length > 0 && <p className="sous">Les salariés déjà inscrits n'ont qu'à installer l'appli : <button className="lien" onClick={() => copier()}>{copie ? 'Message copié ✓' : 'copier le message d\'installation'}</button>.</p>}
     {(() => {
-      const ligne = (m: Membre) => <div className="ligne" key={m.id}>
-        <div><b>{m.prenom} {m.nom}</b> <span className={'pastille ' + (m.fonction ?? '')}>{m.role === 'patron' ? 'patron' : LIBELLE[m.fonction ?? 'ouvrier']}</span>
-          <div className="sous">{[m.poste, m.user_id ? m.email : 'invitation en attente'].filter(Boolean).join(' · ')}</div></div>
-        <div className="actions">
-          {!m.user_id && invits.find(i => i.membre_id === m.id) && (() => { const i = invits.find(x => x.membre_id === m.id)!; return liens(i.code, i.telephone, i.email) })()}
-          {m.role === 'salarie' && <select aria-label="Fonction" value={m.fonction ?? 'ouvrier'} onChange={e => changer(m.id, { fonction: e.target.value as Membre['fonction'], ...(e.target.value === 'chef' ? { chef_id: null } : {}) })}>
-            <option value="ouvrier">Salarié</option><option value="chef">Chef d'équipe</option><option value="interimaire">Intérimaire</option></select>}
-          {m.role === 'salarie' && m.fonction !== 'chef' && <select aria-label="Chef d'équipe" value={m.chef_id ?? ''} onChange={e => changer(m.id, { chef_id: e.target.value || null })}>
-            <option value="">Sans chef</option>{chefs.map(c => <option key={c.id} value={c.id}>Chef : {c.prenom}</option>)}</select>}
-          {m.role === 'salarie' && <button onClick={() => desactiver(m.id)}>Désactiver</button>}</div>
-      </div>
+      const ini = (m: Membre) => ((m.prenom[0] ?? '') + (m.nom[0] ?? '')).toUpperCase()
+      const ligne = (m: Membre) => {
+        const inv = invits.find(x => x.membre_id === m.id)
+        const attente = m.role === 'salarie' && !m.user_id
+        return <div className={'eq-carte' + (m.actif ? '' : ' inactif')} key={m.id}>
+          <div className="eq-haut">
+            <span className={'eq-av ' + (m.fonction ?? '')}>{ini(m)}</span>
+            <div className="eq-id"><b>{m.prenom} {m.nom}</b>
+              <span className="sous">{[m.poste, m.user_id ? m.email : null].filter(Boolean).join(' · ') || ' '}</span></div>
+            <span className={'pastille ' + (m.fonction ?? '')}>{m.role === 'patron' ? 'patron' : LIBELLE[m.fonction ?? 'ouvrier']}</span>
+          </div>
+          {m.role === 'salarie' && <div className={'eq-etat ' + (!m.actif ? 'off' : attente ? 'att' : 'ok')}>{!m.actif ? '⏸ Retiré de l’équipe' : attente ? '⏳ Invitation envoyée, compte pas encore créé' : '✅ Inscrit sur l’appli'}</div>}
+          {attente && inv && m.actif && <div className="eq-envoi">{liens(inv.code, inv.telephone, inv.email)}</div>}
+          {m.role === 'salarie' && m.actif && <div className="eq-reglages">
+            <select aria-label="Fonction" value={m.fonction ?? 'ouvrier'} onChange={e => changer(m.id, { fonction: e.target.value as Membre['fonction'], ...(e.target.value === 'chef' ? { chef_id: null } : {}) })}>
+              <option value="ouvrier">Salarié</option><option value="chef">Chef d'équipe</option><option value="interimaire">Intérimaire</option></select>
+            {m.fonction !== 'chef' && <select aria-label="Chef d'équipe" value={m.chef_id ?? ''} onChange={e => changer(m.id, { chef_id: e.target.value || null })}>
+              <option value="">Sans chef</option>{chefs.map(c => <option key={c.id} value={c.id}>Chef : {c.prenom}</option>)}</select>}
+          </div>}
+          {m.role === 'salarie' && <div className="eq-actions">
+            {m.actif ? <button onClick={() => desactiver(m)}>Retirer de l’équipe</button> : <button className="primaire" onClick={() => reactiver(m)}>Réactiver</button>}
+            <button className="danger" onClick={() => supprimer(m)}>🗑 Supprimer</button></div>}
+        </div>
+      }
       const actifs = membres.filter(m => m.actif)
       const patrons = actifs.filter(m => m.role === 'patron')
+      const retires = membres.filter(m => !m.actif && m.role === 'salarie')
       const sansChef = salaries.filter(m => m.fonction !== 'chef' && !chefs.some(c => c.id === m.chef_id))
       return <>
+        <h2 className="eq-titre">Mon équipe <span className="pastille">{salaries.length}</span></h2>
         {patrons.map(ligne)}
         {chefs.map(c => <div className="equipe-groupe" key={c.id}>
           <h3>Équipe de {c.prenom} {c.nom}</h3>
@@ -103,6 +128,8 @@ export default function Equipe() {
             {salaries.filter(m => m.chef_id === c.id).length === 0 && <p className="sous">Personne dans cette équipe pour l'instant.</p>}</div>
         </div>)}
         {sansChef.length > 0 && <div className="equipe-groupe"><h3>Sans chef d'équipe</h3>{sansChef.map(ligne)}</div>}
+        {salaries.length === 0 && <p className="sous">Aucun salarié pour le moment. Invite le premier avec le formulaire ci-dessus.</p>}
+        {retires.length > 0 && <details className="eq-retires"><summary>Anciens salariés ({retires.length})</summary>{retires.map(ligne)}</details>}
       </>
     })()}
   </>

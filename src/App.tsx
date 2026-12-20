@@ -101,12 +101,12 @@ export default function App() {
     <div className={'app' + (estPatron ? '' : ' app-salarie')}>
       {!estPatron && <header className="haut-appli">
         {lieu.pathname !== '/' && <button className="retour" aria-label="Retour" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>←</button>}
-        <b>Artiko</b><span>{entreprise.nom}</span>
+        <b className="logo-a" aria-label="Artiko">A</b><span>{entreprise.nom}</span>
         <MenuProfil membre={membre} entreprise={entreprise.nom} chef={chef} />
       </header>}
       {estPatron && <header className="haut-patron">
         <button className="burger" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>☰</button>
-        <b>Artiko</b><span>{entreprise.nom}</span>
+        <b className="logo-a" aria-label="Artiko">A</b><span>{entreprise.nom}</span>
       </header>}
       {estPatron && menu && <div className="voile" onClick={() => setMenu(false)} />}
       <aside className={menu ? 'ouvert' : ''}>

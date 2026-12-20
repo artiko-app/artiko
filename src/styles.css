@@ -274,3 +274,24 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
   .app:not(.app-salarie) .grille, .grille.lignes { grid-template-columns: 1fr }
   h1 { font-size: 26px }
 }
+
+/* Équipe : une carte par personne */
+.eq-titre { display: flex; align-items: center; gap: 10px }
+.eq-inviter { margin: 0 0 18px; border: 1px solid #22305a; border-radius: 16px; background: #0f1422; padding: 0 16px } .eq-inviter[open] { padding-bottom: 6px }
+.eq-inviter summary { padding: 15px 0; font-weight: 700; cursor: pointer; color: #93c5fd; list-style: none } .eq-inviter summary::-webkit-details-marker { display: none }
+.eq-carte { display: flex; flex-direction: column; gap: 10px; padding: 14px; margin: 8px 0; background: var(--carte); border: 1px solid var(--bord); border-radius: 16px }
+.eq-carte.inactif { opacity: .75 }
+.eq-haut { display: flex; align-items: center; gap: 12px } .eq-id { flex: 1; min-width: 0; display: flex; flex-direction: column } .eq-id b { font-size: 16px }
+.eq-av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #1e293b; color: #cbd5e1 }
+.eq-av.chef { background: #16315f; color: #93c5fd } .eq-av.interimaire { background: #3a2a10; color: #fbbf24 }
+.eq-etat { font-size: 13px; padding: 6px 10px; border-radius: 10px; width: fit-content } .eq-etat.ok { background: #0f2a1a; color: #86efac } .eq-etat.att { background: #2e2410; color: #fcd34d } .eq-etat.off { background: #1c1f26; color: #9aa3b2 }
+.eq-envoi, .eq-reglages, .eq-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.eq-reglages select { flex: 1; min-width: 140px }
+.eq-actions { border-top: 1px solid #1c1f26; padding-top: 10px } .eq-actions button { flex: 1 }
+button.danger { color: #f87171; border-color: #4a1d1d } button.danger:hover:not(:disabled) { background: #2a1212; border-color: #7a2323 }
+.eq-retires { margin-top: 18px; border-top: 1px solid var(--bord); padding-top: 8px } .eq-retires summary { cursor: pointer; color: var(--doux); padding: 8px 0 }
+
+/* Logo « A » à la place du mot Artiko dans les barres du haut (le nom affiché est celui de l'entreprise) */
+.app-salarie .haut-appli .logo-a, .haut-patron .logo-a { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: linear-gradient(160deg, #4f8cff, #1d4ed8); color: #fff; font-size: 19px; font-weight: 800; line-height: 1 }
+.app-salarie .haut-appli span, .haut-patron span { color: #e5e7eb; font-weight: 600; font-size: 16px }
+@media (max-width: 760px) { .equipe-groupe { padding: 10px } .equipe-membres { margin-left: 8px; padding-left: 8px } }
