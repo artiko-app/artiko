@@ -151,6 +151,8 @@ class Requete implements PromiseLike<any> {
   eq(c: string, v: any) { this.filtres.push(r => r[c] === v); return this }
   neq(c: string, v: any) { this.filtres.push(r => r[c] !== v); return this }
   gte(c: string, v: any) { this.filtres.push(r => r[c] >= v); return this }
+  in(c: string, v: any[]) { this.filtres.push(r => v.includes(r[c])); return this }
+  like(c: string, v: string) { const re = new RegExp('^' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$', 's'); this.filtres.push(r => re.test(String(r[c] ?? ''))); return this }
   lte(c: string, v: any) { this.filtres.push(r => r[c] <= v); return this }
   order(c: string, o: Row = {}) { this.tri = [c, o.ascending !== false]; return this }
   limit(n: number) { this.max = n; return this }

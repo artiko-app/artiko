@@ -72,15 +72,16 @@ export default function App() {
     if (!estPatron || !idEnt) { setPastilles({}); return }
     let vivant = true
     const rafraichir = async () => {
-      const [a, m, h] = await Promise.all([
+      const [a, m, h, av] = await Promise.all([
         supabase.from('absences').select('id').eq('statut', 'demande'),
         supabase.from('materiel_signalements').select('id').eq('traite', false),
         supabase.from('notifications').select('id').eq('lue', false).eq('titre', "Semaine d'heures complète"),
+        supabase.from('notifications').select('id').eq('lue', false).like('titre', 'Avancement :%'),
       ])
       if (!vivant) return
-      const p = { '/absences': a.data?.length ?? 0, '/materiel': m.data?.length ?? 0, '/heures': h.data?.length ?? 0 }
+      const p = { '/absences': a.data?.length ?? 0, '/materiel': m.data?.length ?? 0, '/heures': h.data?.length ?? 0, '/chantiers': av.data?.length ?? 0 }
       setPastilles(p)
-      try { const t = p['/absences'] + p['/materiel'] + p['/heures']; const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }; if (t > 0) nav.setAppBadge?.(t); else nav.clearAppBadge?.() } catch { /* rien */ }
+      try { const t = p['/absences'] + p['/materiel'] + p['/heures'] + p['/chantiers']; const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }; if (t > 0) nav.setAppBadge?.(t); else nav.clearAppBadge?.() } catch { /* rien */ }
     }
     rafraichir()
     const t = setInterval(rafraichir, 30000)
@@ -88,7 +89,9 @@ export default function App() {
     // Le patron qui ouvre la page Heures a vu les semaines envoyées
     let vu: ReturnType<typeof setTimeout> | undefined
     if (lieu.pathname === '/heures') vu = setTimeout(async () => { await supabase.from('notifications').update({ lue: true }).eq('lue', false).eq('titre', "Semaine d'heures complète"); rafraichir() }, 2500)
-    return () => { vivant = false; clearInterval(t); window.removeEventListener('focus', rafraichir); if (vu) clearTimeout(vu) }
+    let vuAv: ReturnType<typeof setTimeout> | undefined
+    if (lieu.pathname === '/chantiers') vuAv = setTimeout(async () => { await supabase.from('notifications').update({ lue: true }).eq('lue', false).like('titre', 'Avancement :%'); rafraichir() }, 2500)
+    return () => { vivant = false; if (vuAv) clearTimeout(vuAv); clearInterval(t); window.removeEventListener('focus', rafraichir); if (vu) clearTimeout(vu) }
   }, [estPatron, idEnt, lieu.pathname])
   const totalPastilles = Object.values(pastilles).reduce((a, b) => a + b, 0)
   if (chargement) return <div className="centre">Chargement…</div>
@@ -147,7 +150,7 @@ export default function App() {
         <button className="lien" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </aside>
       {estPatron && <nav className="onglets-patron" aria-label="Raccourcis">
-        {([['/', '🏠', 'Accueil'], ['/chantiers', '🏗️', 'Chantiers'], ['/devis', '🧾', 'Devis'], ['/equipe', '👥', 'Équipe']] as const).map(([to, ic, nom]) => <NavLink key={to} to={to} end={to === '/'}><span>{ic}</span>{nom}</NavLink>)}
+        {([['/', '🏠', 'Accueil'], ['/chantiers', '🏗️', 'Chantiers'], ['/devis', '🧾', 'Devis'], ['/equipe', '👥', 'Équipe']] as const).map(([to, ic, nom]) => <NavLink key={to} to={to} end={to === '/'}><span>{ic}</span>{nom}{pastilles[to] > 0 && <i className="pastille-rouge coin">{pastilles[to]}</i>}</NavLink>)}
         <button onClick={() => setMenu(true)}><span>☰</span>Menu{totalPastilles > 0 && <i className="pastille-rouge coin">{totalPastilles}</i>}</button>
       </nav>}
       <main>

@@ -61,6 +61,21 @@ export default function Equipe() {
   const deEquipe = (id: string) => salaries.filter(m => m.equipe_id === id).sort((a, b) => Number(b.fonction === 'chef') - Number(a.fonction === 'chef'))
   const ini = (m: Membre) => ((m.prenom[0] ?? '') + (m.nom[0] ?? '')).toUpperCase()
   const fiche = membres.find(m => m.id === sel) ?? null
+  // Les changements de la fiche restent en brouillon : rien n'est enregistré avant « Valider »
+  const [bro, setBro] = useState<{ fonction: string; equipe_id: string | null; sortie: boolean }>({ fonction: 'ouvrier', equipe_id: null, sortie: false })
+  useEffect(() => { const m = membres.find(x => x.id === sel); if (m) setBro({ fonction: m.fonction ?? 'ouvrier', equipe_id: m.equipe_id ?? null, sortie: false }) }, [sel]) // eslint-disable-line react-hooks/exhaustive-deps
+  const modifie = !!fiche && (bro.fonction !== (fiche.fonction ?? 'ouvrier') || (bro.equipe_id ?? null) !== (fiche.equipe_id ?? null) || bro.sortie)
+  async function validerFiche() {
+    if (!fiche) return
+    if (!modifie) { setSel(null); return }
+    const patch: Partial<Membre> = {}
+    if (bro.fonction !== (fiche.fonction ?? 'ouvrier')) patch.fonction = bro.fonction as Membre['fonction']
+    if ((bro.equipe_id ?? null) !== (fiche.equipe_id ?? null)) patch.equipe_id = bro.equipe_id
+    if (bro.fonction !== (fiche.fonction ?? 'ouvrier') || patch.equipe_id !== undefined) patch.chef_id = null
+    if (bro.sortie) { patch.actif = false; patch.equipe_id = null }
+    const { error } = await supabase.from('membres').update(patch).eq('id', fiche.id)
+    setMsg(error ? error.message : ''); setSel(null); charger()
+  }
 
   async function changer(id: string, patch: Partial<Membre>) { await supabase.from('membres').update(patch).eq('id', id); charger() }
   async function nouvelleEquipe() {
@@ -170,16 +185,21 @@ export default function Equipe() {
         <div className={'eq-etat ' + (!fiche.actif ? 'off' : fiche.user_id ? 'ok' : 'att')}>{!fiche.actif ? '⏸ Retiré' : fiche.user_id ? '✅ Sur l’appli' : '⏳ Invité, pas encore inscrit'}</div>
         {fiche.actif && <>
           <div className="segments quatre" role="group" aria-label="Rôle">
-            {(['ouvrier', 'chef', 'interimaire', 'prestataire'] as const).map(k => <button key={k} className={(fiche.fonction ?? 'ouvrier') === k ? 'actif' : ''} onClick={() => changer(fiche.id, { fonction: k, chef_id: null })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
-          <div className="eq-choix"><button className={'puce' + (!fiche.equipe_id ? ' on' : '')} onClick={() => changer(fiche.id, { equipe_id: null, chef_id: null })}>Aucune</button>
-            {equipes.map(e => <button key={e.id} className={'puce' + (fiche.equipe_id === e.id ? ' on' : '')} onClick={() => changer(fiche.id, { equipe_id: e.id, chef_id: null })}>{e.nom}</button>)}</div>
-          {fiche.fonction === 'prestataire' && <div className="sous">🛠️ Auto-entrepreneur / prestataire extérieur</div>}
+            {(['ouvrier', 'chef', 'interimaire', 'prestataire'] as const).map(k => <button key={k} className={bro.fonction === k ? 'actif' : ''} onClick={() => setBro({ ...bro, fonction: k })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
+          <div className="eq-choix"><button className={'puce' + (!bro.equipe_id ? ' on' : '')} onClick={() => setBro({ ...bro, equipe_id: null })}>Aucune</button>
+            {equipes.map(e => <button key={e.id} className={'puce' + (bro.equipe_id === e.id ? ' on' : '')} onClick={() => setBro({ ...bro, equipe_id: e.id })}>{e.nom}</button>)}</div>
+          {bro.fonction === 'prestataire' && <div className="sous">🛠️ Auto-entrepreneur / prestataire extérieur</div>}
           {!fiche.user_id && (() => { const i = invits.find(x => x.membre_id === fiche.id); return i ? <div className="eq-envoi">{liens(i.code, i.telephone, i.email)}</div> : null })()}
         </>}
-        <div className="eq-actions">
-          {fiche.actif && fiche.equipe_id && <button className="primaire" onClick={() => { changer(fiche.id, { equipe_id: null, chef_id: null }); setSel(null) }}>↩ Retirer de l’équipe</button>}
-          {fiche.actif ? <button onClick={() => desactiver(fiche)}>⏸ Quitte l’entreprise</button> : <button className="primaire" onClick={() => reactiver(fiche)}>▶ Réactiver</button>}
-          <button className="danger" onClick={() => supprimer(fiche)}>🗑 Supprimer</button></div>
+        {fiche.actif ? <>
+          <div className="eq-actions">
+            {bro.equipe_id && <button onClick={() => setBro({ ...bro, equipe_id: null })}>↩ Retirer de l’équipe</button>}
+            <button className={bro.sortie ? 'actif-sortie' : ''} onClick={() => setBro({ ...bro, sortie: !bro.sortie })}>{bro.sortie ? '⏸ Quittera l’entreprise ✕' : '⏸ Quitte l’entreprise'}</button></div>
+          <div className="eq-valider">
+            <button className="primaire" onClick={validerFiche}>✔ Valider{modifie ? '' : ' (rien à changer)'}</button>
+            <button onClick={() => setSel(null)}>Annuler</button></div>
+        </> : <div className="eq-actions"><button className="primaire" onClick={() => { reactiver(fiche); setSel(null) }}>▶ Réactiver</button></div>}
+        <button className="lien eq-suppr" onClick={() => supprimer(fiche)}>🗑 Supprimer définitivement</button>
       </div>
     </>}
   </>
