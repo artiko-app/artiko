@@ -5,7 +5,7 @@ import { useSession } from '../lib/session'
 import MeteoChantiers from '../components/MeteoChantiers'
 
 export default function Dashboard() {
-  const { entreprise } = useSession()
+  const { entreprise, peut } = useSession()
   const [k, setK] = useState({ chantiers: 0, clients: 0, devis: 0, materiel: 0 })
 
   async function charger() {
@@ -29,7 +29,7 @@ export default function Dashboard() {
       ['/clients', k.clients, 'clients', '1556761175-5973dc0f32e7'],
       ['/devis', k.devis, 'devis en attente de réponse', '1554224155-6726b3ff858f'],
       ['/materiel', k.materiel, 'demandes de matériel', '1530124566582-a618bc2615dc'],
-    ] as const).map(([to, n, nom, photo]) =>
+    ] as const).filter(([to]) => peut(to === '/chantiers' ? 'chantiers' : to === '/materiel' ? 'materiel' : 'devis')).map(([to, n, nom, photo]) =>
       <Link key={to} to={to} className="kpi kpi-photo" style={{ ['--photo' as string]: `url(https://images.unsplash.com/photo-${photo}?auto=format&fit=crop&w=600&q=60)` }}>
         <b>{n}</b>{nom}</Link>)}
     </div>

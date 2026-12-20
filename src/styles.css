@@ -376,3 +376,16 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
 .carte-form { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 14px }
 .segments button span { margin-right: 6px }
 .actions-col { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; align-items: stretch } .actions-col button { white-space: nowrap; padding: 8px 12px }
+/* assistants */
+.assistants { margin-top: 14px } .ass-ico { font-size: 26px; width: 44px; text-align: center } .ass-aide { margin: 0 0 10px; font-size: 13px }
+.ass-titre { display: block; margin: 8px 0 6px }
+.ass-liste { display: flex; flex-direction: column; gap: 8px; margin-top: 8px }
+.ass-ligne { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 14px; background: #15171c }
+.ass-id { display: flex; flex-direction: column; flex: 1; min-width: 0 } .ass-droits { font-size: 15px; letter-spacing: 2px; margin-top: 2px } .ass-fleche { color: #93c5fd; font-size: 22px }
+.eq-av.assistant { background: #2a1f4d; color: #d8c8ff; border: 2px solid #7c5cd6; border-radius: 50%; display: grid; place-items: center; width: 46px; height: 46px; font-weight: 800; flex: 0 0 auto }
+.eq-av.assistant.attente { border-style: dashed } .eq-fiche .eq-av.gros.assistant { width: 58px; height: 58px; font-size: 19px }
+.droits { display: flex; flex-direction: column; gap: 6px } .droits-modeles { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px }
+.droit { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border-radius: 12px; background: #15171c; border: 1px solid #2b303b }
+.droit .ico { font-size: 22px } .droit .txt { display: flex; flex-direction: column; flex: 1 } .droit .txt i { font-style: normal; font-size: 12px; color: #8b93a1 }
+.droit .coche { width: 26px; height: 26px; border-radius: 8px; border: 1px solid #3a4150; display: grid; place-items: center; color: #fff; font-weight: 800 }
+.droit.on { background: #12284f; border-color: #3b6fd4 } .droit.on .coche { background: #1d4ed8; border-color: #3b82f6 }

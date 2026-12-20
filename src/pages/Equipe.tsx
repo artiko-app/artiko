@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import type { Abonnement, Equipe as EquipeT, Membre, Plan } from '../lib/types'
 import { useDialogues } from '../lib/dialogues'
+import Assistants from '../components/Assistants'
 
 
 /** Pictogramme bleu : 1, 2 ou 3 personnages selon la taille de l'équipe (chef compris). */
@@ -26,7 +27,7 @@ const ICONE: Record<string, string> = { ouvrier: '👷', chef: '👑', interimai
 
 export default function Equipe() {
   const { confirmer, saisir } = useDialogues()
-  const { entreprise } = useSession()
+  const { entreprise, estProprio } = useSession()
   const [membres, setMembres] = useState<Membre[]>([])
   const [equipes, setEquipes] = useState<EquipeT[]>([])
   const [abo, setAbo] = useState<Abonnement | null>(null)
@@ -176,6 +177,7 @@ export default function Equipe() {
         <header><IconeEquipe n={sansEquipe.length} /><b>En attente d’équipe</b><span className="sous">{sansEquipe.length}</span></header>
         <div className="eq-avatars">{sansEquipe.map(avatar)}</div></section>}
     </div>
+    {estProprio && <Assistants />}
     {equipes.length === 0 && salaries.length === 0 && <div className="acc-vide"><div>👷</div><b>Invite ton premier salarié</b><p className="sous">Puis range-les en équipes pour les affecter plus vite aux chantiers.</p></div>}
     {retires.length > 0 && <details className="eq-retires"><summary>Anciens salariés ({retires.length})</summary>
       <div className="eq-avatars">{retires.map(m => <button key={m.id} className="eq-av retire" onClick={() => setSel(m.id)}>{ini(m)}<span className="eq-prenom">{m.prenom}</span></button>)}</div></details>}

@@ -13,6 +13,7 @@ import Devis from './pages/Devis'
 import Heures from './pages/Heures'
 import Materiel from './pages/Materiel'
 import Planning from './pages/Planning'
+import type { Droit } from './lib/types'
 import Abonnement from './pages/Abonnement'
 import Entreprise from './pages/Entreprise'
 import Comptabilite from './pages/Comptabilite'
@@ -37,7 +38,7 @@ try {
 const appareilSalarie = () => { try { return dejaInstallee() || localStorage.getItem('artiko-appareil') === 'salarie' } catch { return dejaInstallee() } }
 
 export default function App() {
-  const { session, chargement, membre, entreprise, estPatron } = useSession()
+  const { session, chargement, membre, entreprise, estPatron, estProprio, peut } = useSession()
   const [actif, setActif] = useState(true)
   const navigate = useNavigate()
   const lieu = useLocation()
@@ -120,10 +121,13 @@ export default function App() {
   )
   if (!membre || !entreprise) return <Onboarding />
 
-  const liens = estPatron
+  const DROIT_DE: Record<string, Droit> = { '/clients': 'devis', '/chantiers': 'chantiers', '/devis': 'devis', '/equipe': 'equipe', '/heures': 'heures', '/absences': 'absences', '/materiel': 'materiel', '/comptabilite': 'comptabilite' }
+  const permis = (to: string) => !DROIT_DE[to] ? (estProprio || !['/entreprise', '/abonnement'].includes(to)) : peut(DROIT_DE[to])
+  const liens = (estPatron
     ? [['/', 'Tableau de bord'], ['/clients', 'Clients'], ['/chantiers', 'Chantiers'], ['/devis', 'Devis & factures'],
-       ['/equipe', 'Équipe'], ['/heures', 'Heures'], ['/absences', 'Absences'], ['/materiel', 'Matériel'], ['/comptabilite', 'Comptabilité'], ['/entreprise', 'Mon entreprise'], ['/abonnement', 'Abonnement']]
-    : [['/', 'Ma journée'], ['/planning', 'Mon planning'], ['/heures', 'Mes heures'], ['/absences', 'Mes absences'], ['/materiel', 'Matériel manquant']]
+       ['/equipe', 'Équipe'], ['/heures', 'Heures'], ['/absences', 'Absences'], ['/materiel', 'Matériel'], ['/comptabilite', 'Comptabilité'], ['/entreprise', 'Mon entreprise'], ['/abonnement', 'Abonnement']].filter(([to]) => permis(to))
+    : [['/', 'Ma journée'], ['/planning', 'Mon planning'], ['/heures', 'Mes heures'], ['/absences', 'Mes absences'], ['/materiel', 'Matériel manquant']]) as string[][]
+  const garde = (to: string, el: JSX.Element) => <Route path={to} element={!estPatron || permis(to) ? el : <div className="acc-vide"><div>🔒</div><b>Accès non autorisé</b><p className="sous">Demande au patron d’ouvrir cette rubrique pour ton compte.</p></div>} />
   const onglets: [string, string, string][] = [['/', '🏠', 'Accueil'], ['/planning', '📅', 'Planning'], ['/heures', '⏱️', 'Heures'], ['/absences', '🌴', 'Absences'], ['/materiel', '🧰', 'Matériel']]
 
   return (
@@ -150,7 +154,7 @@ export default function App() {
         <button className="lien" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </aside>
       {estPatron && <nav className="onglets-patron" aria-label="Raccourcis">
-        {([['/', '🏠', 'Accueil'], ['/chantiers', '🏗️', 'Chantiers'], ['/devis', '🧾', 'Devis'], ['/equipe', '👥', 'Équipe']] as const).map(([to, ic, nom]) => <NavLink key={to} to={to} end={to === '/'}><span>{ic}</span>{nom}{pastilles[to] > 0 && <i className="pastille-rouge coin">{pastilles[to]}</i>}</NavLink>)}
+        {([['/', '🏠', 'Accueil'], ['/chantiers', '🏗️', 'Chantiers'], ['/devis', '🧾', 'Devis'], ['/equipe', '👥', 'Équipe']] as const).filter(([to]) => permis(to)).map(([to, ic, nom]) => <NavLink key={to} to={to} end={to === '/'}><span>{ic}</span>{nom}{pastilles[to] > 0 && <i className="pastille-rouge coin">{pastilles[to]}</i>}</NavLink>)}
         <button onClick={() => setMenu(true)}><span>☰</span>Menu{totalPastilles > 0 && <i className="pastille-rouge coin">{totalPastilles}</i>}</button>
       </nav>}
       <main>
@@ -159,17 +163,17 @@ export default function App() {
         <Routes>
           {estPatron ? <>
             <Route path="/" element={<Dashboard />} />
-            <Route path="/clients" element={<Clients />} />
-            <Route path="/chantiers" element={<Chantiers />} />
-            <Route path="/devis" element={<Devis />} />
-            <Route path="/equipe" element={<Equipe />} />
-            <Route path="/abonnement" element={<Abonnement />} />
-            <Route path="/comptabilite" element={<Comptabilite />} />
-            <Route path="/entreprise" element={<Entreprise />} />
+            {garde('/clients', <Clients />)}
+            {garde('/chantiers', <Chantiers />)}
+            {garde('/devis', <Devis />)}
+            {garde('/equipe', <Equipe />)}
+            {garde('/abonnement', <Abonnement />)}
+            {garde('/comptabilite', <Comptabilite />)}
+            {garde('/entreprise', <Entreprise />)}
           </> : <><Route path="/" element={<Journee />} /><Route path="/planning" element={<Planning />} /></>}
-          <Route path="/heures" element={<Heures />} />
-          <Route path="/materiel" element={<Materiel />} />
-          <Route path="/absences" element={<Absences />} />
+          {garde('/heures', <Heures />)}
+          {garde('/materiel', <Materiel />)}
+          {garde('/absences', <Absences />)}
           <Route path="/installer" element={<GuideInstall retour="/" />} />
           <Route path="/mentions-legales" element={<Mentions />} />
           <Route path="/confidentialite" element={<Confidentialite />} />

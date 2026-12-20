@@ -225,6 +225,14 @@ function rpc(nom: string, a: Row) {
     etat.t.invitations.push({ code, entreprise_id: m.entreprise_id, membre_id: m.id, utilisee: false, expire_le: new Date(Date.now() + 7 * 864e5).toISOString() })
     sauver(); return { data: code, error: null }
   }
+  if (nom === 'inviter_assistant') {
+    if (!patron(a.p_entreprise)) return { data: null, error: { message: 'Réservé au patron' } }
+    const m = { id: uid(), entreprise_id: a.p_entreprise, user_id: null, role: 'assistant', droits: a.p_droits ?? [], prenom: a.p_prenom, nom: a.p_nom, poste: a.p_poste || null, email: null, actif: true, created_at: now() }
+    etat.t.membres.push(m)
+    const code = Array.from({ length: 10 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('')
+    etat.t.invitations.push({ code, entreprise_id: m.entreprise_id, membre_id: m.id, utilisee: false, expire_le: new Date(Date.now() + 7 * 864e5).toISOString() })
+    sauver(); return { data: code, error: null }
+  }
   if (nom === 'rejoindre_entreprise') {
     const inv = etat.t.invitations.find(i => i.code === String(a.p_code).trim().toLowerCase() && !i.utilisee && new Date(i.expire_le) > new Date())
     if (!inv) return { data: null, error: { message: 'Code invalide ou expiré' } }

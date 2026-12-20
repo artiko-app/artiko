@@ -1,14 +1,16 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
-import type { Entreprise, Membre } from './types'
+import type { Droit, Entreprise, Membre } from './types'
 
 interface Ctx {
   session: Session | null
   chargement: boolean
   membre: Membre | null
   entreprise: Entreprise | null
-  estPatron: boolean
+  estPatron: boolean   // espace de gestion : le patron ou un assistant
+  estProprio: boolean  // le patron lui-même
+  peut: (droit: Droit) => boolean
   recharger: () => Promise<void>
 }
 const C = createContext<Ctx>(null as unknown as Ctx)
@@ -38,7 +40,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [charger])
 
   return (
-    <C.Provider value={{ session, chargement, membre, entreprise, estPatron: membre?.role === 'patron',
+    <C.Provider value={{ session, chargement, membre, entreprise, estPatron: membre?.role === 'patron' || membre?.role === 'assistant', estProprio: membre?.role === 'patron',
+      peut: (d: Droit) => membre?.role === 'patron' || (membre?.role === 'assistant' && (membre.droits ?? []).includes(d)),
       recharger: () => charger(session) }}>
       {children}
     </C.Provider>
