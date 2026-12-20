@@ -19,8 +19,8 @@ function IconeEquipe({ n }: { n: number }) {
   </svg>
 }
 
-const LIBELLE: Record<string, string> = { ouvrier: 'Salarié', chef: 'Chef', interimaire: 'Intérim' }
-const ICONE: Record<string, string> = { ouvrier: '👷', chef: '👑', interimaire: '🔄' }
+const LIBELLE: Record<string, string> = { ouvrier: 'Salarié', chef: 'Chef', interimaire: 'Intérim', prestataire: 'Prestataire' }
+const ICONE: Record<string, string> = { ouvrier: '👷', chef: '👑', interimaire: '🔄', prestataire: '🛠️' }
 
 export default function Equipe() {
   const { entreprise } = useSession()
@@ -112,7 +112,7 @@ export default function Equipe() {
   const avatar = (m: Membre) => {
     const attente = !m.user_id
     return <button key={m.id} className={'eq-av ' + (m.fonction ?? 'ouvrier') + (attente ? ' attente' : '') + (sel === m.id ? ' choisi' : '')} title={`${m.prenom} ${m.nom}`} onClick={() => { setSel(m.id); setAjoutPour(null) }}>
-      {ini(m)}{m.fonction === 'chef' && <i className="couronne">👑</i>}{m.fonction === 'interimaire' && <i className="couronne">🔄</i>}
+      {ini(m)}{m.fonction === 'chef' && <i className="couronne">👑</i>}{m.fonction === 'interimaire' && <i className="couronne">🔄</i>}{m.fonction === 'prestataire' && <i className="couronne">🛠️</i>}
       <span className="eq-prenom">{m.prenom}</span></button>
   }
 
@@ -127,8 +127,8 @@ export default function Equipe() {
       <input required placeholder="Prénom" value={f.prenom} onChange={e => setF({ ...f, prenom: e.target.value })} />
       <input required placeholder="Nom" value={f.nom} onChange={e => setF({ ...f, nom: e.target.value })} />
       <input placeholder="Métier" value={f.poste} onChange={e => setF({ ...f, poste: e.target.value })} />
-      <div className="pleine segments trois" role="group" aria-label="Rôle">
-        {(['ouvrier', 'chef', 'interimaire'] as const).map(k => <button type="button" key={k} className={f.fonction === k ? 'actif' : ''} onClick={() => setF({ ...f, fonction: k })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
+      <div className="pleine segments quatre" role="group" aria-label="Rôle">
+        {(['ouvrier', 'chef', 'interimaire', 'prestataire'] as const).map(k => <button type="button" key={k} className={f.fonction === k ? 'actif' : ''} onClick={() => setF({ ...f, fonction: k })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
       {equipes.length > 0 && <select className="pleine" value={f.equipe_id} onChange={e => setF({ ...f, equipe_id: e.target.value })}>
         <option value="">Équipe : aucune pour l’instant</option>{equipes.map(e => <option key={e.id} value={e.id}>{e.nom}</option>)}</select>}
       <input type="tel" placeholder="📱 Téléphone" value={f.telephone} onChange={e => setF({ ...f, telephone: e.target.value })} />
@@ -170,10 +170,11 @@ export default function Equipe() {
           <div className="eq-id"><b>{fiche.prenom} {fiche.nom}</b><span className="sous">{[fiche.poste, fiche.user_id ? fiche.email : null].filter(Boolean).join(' · ') || ' '}</span></div></div>
         <div className={'eq-etat ' + (!fiche.actif ? 'off' : fiche.user_id ? 'ok' : 'att')}>{!fiche.actif ? '⏸ Retiré' : fiche.user_id ? '✅ Sur l’appli' : '⏳ Invité, pas encore inscrit'}</div>
         {fiche.actif && <>
-          <div className="segments trois" role="group" aria-label="Rôle">
-            {(['ouvrier', 'chef', 'interimaire'] as const).map(k => <button key={k} className={(fiche.fonction ?? 'ouvrier') === k ? 'actif' : ''} onClick={() => changer(fiche.id, { fonction: k, chef_id: null })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
+          <div className="segments quatre" role="group" aria-label="Rôle">
+            {(['ouvrier', 'chef', 'interimaire', 'prestataire'] as const).map(k => <button key={k} className={(fiche.fonction ?? 'ouvrier') === k ? 'actif' : ''} onClick={() => changer(fiche.id, { fonction: k, chef_id: null })}><span>{ICONE[k]}</span>{LIBELLE[k]}</button>)}</div>
           <div className="eq-choix"><button className={'puce' + (!fiche.equipe_id ? ' on' : '')} onClick={() => changer(fiche.id, { equipe_id: null, chef_id: null })}>Aucune</button>
             {equipes.map(e => <button key={e.id} className={'puce' + (fiche.equipe_id === e.id ? ' on' : '')} onClick={() => changer(fiche.id, { equipe_id: e.id, chef_id: null })}>{e.nom}</button>)}</div>
+          {fiche.fonction === 'prestataire' && <div className="sous">🛠️ Auto-entrepreneur / prestataire extérieur</div>}
           {!fiche.user_id && (() => { const i = invits.find(x => x.membre_id === fiche.id); return i ? <div className="eq-envoi">{liens(i.code, i.telephone, i.email)}</div> : null })()}
         </>}
         <div className="eq-actions">

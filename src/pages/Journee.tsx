@@ -65,7 +65,7 @@ export default function Journee() {
     </header>
 
     {membre!.fonction === 'chef' && <div className="acc-equipe"><b>Mon équipe</b>
-      <div className="equipe-puces">{monEquipe.map(c => <span key={c.id} className="pastille">{c.prenom} {c.nom} · {c.fonction === 'interimaire' ? 'intérimaire' : 'salarié'}</span>)}
+      <div className="equipe-puces">{monEquipe.map(c => <span key={c.id} className="pastille">{c.prenom} {c.nom} · {c.fonction === 'interimaire' ? 'intérimaire' : c.fonction === 'prestataire' ? 'prestataire' : 'salarié'}</span>)}
         {monEquipe.length === 0 && <span className="sous">Personne pour l'instant.</span>}</div></div>}
 
     {charge && tries.length === 0 && <div className="acc-vide"><div>🏗️</div><b>Ton patron ne t’a pas encore affecté à un chantier.</b><p className="sous">Dès qu’il le fait, le chantier apparaît ici avec l’adresse, les plans et l’avancement. Tu seras prévenu.</p></div>}
