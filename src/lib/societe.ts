@@ -1,6 +1,7 @@
 // À compléter après l'immatriculation de la SASU (Kbis). Tant qu'une valeur reste vide, la page affiche « à compléter ».
 export const SOCIETE = {
   nom: 'Artiko',
+  site: 'artikoapp.fr',
   forme: 'SASU',
   capital: '1 000 €',
   siren: '',

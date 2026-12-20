@@ -18,7 +18,7 @@ export function Mentions() {
     <p>{SOCIETE.nom}, {SOCIETE.forme} au capital de {SOCIETE.capital}.<br />
       SIREN : {v(SOCIETE.siren)} · {v(SOCIETE.rcs)}<br />Siège social : {v(SOCIETE.adresse)}<br />
       TVA intracommunautaire : {v(SOCIETE.tva)}<br />Directeur de la publication : {v(SOCIETE.directeur)}<br />
-      Contact : {v(SOCIETE.email)} · {v(SOCIETE.telephone)}</p>
+      Site : {SOCIETE.site}<br />Contact : {v(SOCIETE.email)} · {v(SOCIETE.telephone)}</p>
     <h2>Hébergeurs</h2>
     <ul>{HEBERGEURS.map(h => <li key={h.nom}><b>{h.nom}</b> : {h.role}. {h.adresse}.</li>)}</ul>
   </Cadre>
