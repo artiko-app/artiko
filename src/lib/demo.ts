@@ -4,9 +4,9 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v1'
+const CLE = 'artiko-demo-v2'
 const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
-  'planning', 'chantier_documents', 'documents', 'document_lignes', 'heures_jours', 'soldes_mensuels',
+  'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
   'materiel_signalements', 'notifications']
 const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()
 const now = () => new Date().toISOString()
@@ -51,9 +51,9 @@ function seed(): Etat {
   ;[['ch1', K], ['ch1', L], ['ch3', K], ['ch3', T]].forEach(([chantier_id, membre_id]) => t.chantier_membres.push({ chantier_id, membre_id }))
   for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (d.getDay() % 6 === 0) continue
     t.planning.push({ id: uid(), entreprise_id: E, chantier_id: i % 3 === 2 ? 'ch3' : 'ch1', membre_id: K, jour: iso(d), note: null }) }
-  t.documents.push({ id: 'd1', entreprise_id: E, type: 'devis', numero: '2026-0001', client_id: 'cl1', chantier_id: 'ch1', statut: 'accepte', date_emission: iso(new Date(lu.getTime() - 20 * 864e5)), objet: 'Salle de bain complète', created_at: now() })
-  t.documents.push({ id: 'd2', entreprise_id: E, type: 'devis', numero: '2026-0002', client_id: 'cl3', chantier_id: 'ch2', statut: 'envoye', date_emission: iso(new Date(lu.getTime() - 3 * 864e5)), objet: 'Extension 20 m²', created_at: now() })
-  t.documents.push({ id: 'd3', entreprise_id: E, type: 'facture', numero: '2026-0001', client_id: 'cl2', chantier_id: 'ch3', statut: 'paye', date_emission: iso(new Date(lu.getTime() - 9 * 864e5)), objet: 'Acompte ravalement', created_at: now() })
+  t.documents.push({ id: 'd1', entreprise_id: E, type: 'devis', numero: 'DEV-2026-0001', emis_le: now(), nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, client_id: 'cl1', chantier_id: 'ch1', statut: 'accepte', date_emission: iso(new Date(lu.getTime() - 20 * 864e5)), objet: 'Salle de bain complète', created_at: now() })
+  t.documents.push({ id: 'd2', entreprise_id: E, type: 'devis', numero: 'DEV-2026-0002', emis_le: now(), nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, client_id: 'cl3', chantier_id: 'ch2', statut: 'envoye', date_emission: iso(new Date(lu.getTime() - 3 * 864e5)), objet: 'Extension 20 m²', created_at: now() })
+  t.documents.push({ id: 'd3', entreprise_id: E, type: 'facture', numero: 'FAC-2026-0001', emis_le: now(), nature: 'acompte', retenue_garantie_pct: 0, autoliquidation: false, client_id: 'cl2', chantier_id: 'ch3', statut: 'paye', date_emission: iso(new Date(lu.getTime() - 9 * 864e5)), objet: 'Acompte ravalement', created_at: now() })
   const jours = [['08:00', '17:00', true], ['07:30', '16:30', true], ['08:00', '17:30', false], ['08:00', '16:00', true]]
   jours.forEach(([a, b, repas], i) => { const d = new Date(lu.getTime() + i * 864e5); const pause = 60
     const [h1, m1] = (a as string).split(':').map(Number), [h2, m2] = (b as string).split(':').map(Number)
@@ -87,7 +87,7 @@ function visible(table: string, r: Row): boolean {
 }
 function ecritureOk(table: string, r: Row): boolean {
   if (table === 'plans' || table === 'abonnements') return false
-  const ent = r.entreprise_id ?? etat.t.documents.find(d => d.id === r.document_id)?.entreprise_id ?? etat.t.chantiers.find(c => c.id === r.chantier_id)?.entreprise_id
+  const ent = (table === 'entreprises' ? r.id : r.entreprise_id) ?? etat.t.documents.find(d => d.id === r.document_id)?.entreprise_id ?? etat.t.chantiers.find(c => c.id === r.chantier_id)?.entreprise_id
   if (!mesEnt().includes(ent)) return false
   if (patron(ent)) return true
   if (table === 'heures_jours' || table === 'materiel_signalements') return r.membre_id === monMembre(ent)
@@ -110,7 +110,7 @@ function verifierSalarie(m: Row, id?: string): string | null {
 }
 const DEFAUTS: Record<string, () => Row> = {
   clients: () => ({ type: 'particulier', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
-  documents: () => ({ statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
+  documents: () => ({ nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, numero: null, emis_le: null, statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
   heures_jours: () => ({ statut_jour: 'present', validation: 'dec', pause_minutes: 0, minutes_travaillees: 0, repas: false, created_at: now() }),
   materiel_signalements: () => ({ urgent: false, traite: false, created_at: now() }), notifications: () => ({ lue: false, created_at: now() }),
   membres: () => ({ actif: true, created_at: now() }), document_lignes: () => ({ quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }),
@@ -175,12 +175,14 @@ class Requete implements PromiseLike<any> {
     if (this.op === 'update') {
       for (const r of cibles) { if (!ecritureOk(this.table, r)) return this.fin([], { message: 'Accès refusé' })
         const patch = { ...this.payload }
+        if (this.table === 'documents' && r.emis_le && Object.keys(patch).some(k => k !== 'statut')) return this.fin([], { message: 'Un document émis ne peut plus être modifié : créez un avoir.' })
         if (this.table === 'heures_jours' && !patron(r.entreprise_id)) { if (r.validation === 'fait') return this.fin([], { message: 'Journée déjà validée par le patron' }); delete patch.validation }
         if (this.table === 'membres') { const e = verifierSalarie({ ...r, ...patch }, r.id); if (e) return this.fin([], { message: e }) }
         Object.assign(r, patch); if (this.table === 'membres') palier(r.entreprise_id) }
       sauver(); return this.fin(cibles)
     }
     for (const r of cibles) { if (!ecritureOk(this.table, r)) return this.fin([], { message: 'Accès refusé' })
+      if (this.table === 'documents' && r.emis_le) return this.fin([], { message: 'Un document émis ne peut pas être supprimé : créez un avoir.' })
       tab.splice(tab.indexOf(r), 1); if (this.table === 'membres') palier(r.entreprise_id) }
     sauver(); return this.fin(cibles)
   }
@@ -208,6 +210,25 @@ function rpc(nom: string, a: Row) {
     if (!inv) return { data: null, error: { message: 'Code invalide ou expiré' } }
     const m = etat.t.membres.find(x => x.id === inv.membre_id && !x.user_id); if (!m) return { data: null, error: { message: 'Code déjà utilisé' } }
     m.user_id = u.id; m.email = u.email; inv.utilisee = true; sauver(); return { data: inv.entreprise_id, error: null }
+  }
+  if (nom === 'emettre_document' || nom === 'creer_avoir' || nom === 'devis_vers_facture') {
+    const src = etat.t.documents.find(d => d.id === a.p_id || d.id === a.p_facture || d.id === a.p_devis)
+    if (!src || !patron(src.entreprise_id)) return { data: null, error: { message: 'Réservé au patron' } }
+    if (nom === 'emettre_document') {
+      if (src.emis_le) return { data: null, error: { message: 'Document déjà émis' } }
+      if (!src.client_id) return { data: null, error: { message: "Choisissez un client avant d'émettre" } }
+      if (!etat.t.document_lignes.some(l => l.document_id === src.id)) return { data: null, error: { message: "Ajoutez au moins une ligne avant d'émettre" } }
+      const an = new Date().getFullYear(); const pref = src.type === 'devis' ? 'DEV' : src.type === 'facture' ? 'FAC' : 'AV'
+      const n = etat.t.documents.filter(d => d.entreprise_id === src.entreprise_id && d.type === src.type && d.emis_le).length + 1
+      src.numero = `${pref}-${an}-${String(n).padStart(4, '0')}`; src.emis_le = now(); src.statut = 'envoye'; src.date_emission = iso(new Date()); src.annee = an
+      sauver(); return { data: src.numero, error: null }
+    }
+    if (nom === 'creer_avoir' && !(src.type === 'facture' && src.emis_le)) return { data: null, error: { message: "Un avoir se crée à partir d'une facture émise" } }
+    if (nom === 'devis_vers_facture' && !(src.type === 'devis' && src.emis_le)) return { data: null, error: { message: 'La facture se crée à partir d\'un devis émis' } }
+    const nid = uid()
+    etat.t.documents.push({ ...src, id: nid, type: nom === 'creer_avoir' ? 'avoir' : 'facture', numero: null, emis_le: null, statut: 'brouillon', nature: 'standard', document_origine_id: src.id, date_emission: iso(new Date()), created_at: now() })
+    etat.t.document_lignes.filter(l => l.document_id === src.id).forEach(l => etat.t.document_lignes.push({ ...l, id: uid(), document_id: nid }))
+    sauver(); return { data: nid, error: null }
   }
   return { data: null, error: { message: 'Fonction inconnue' } }
 }

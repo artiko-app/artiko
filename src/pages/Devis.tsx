@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
-import { dateFr, euros, totaux } from '../lib/format'
+import { dateFr, euros } from '../lib/format'
+import { calcul, libelleDoc, MENTION_TVA_REDUITE, NATURES } from '../lib/documents'
+import DocumentVue from '../components/DocumentVue'
 import type { Client, Document, Ligne } from '../lib/types'
 
 const vide: Ligne = { designation: '', quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }
+const STATUTS = ['envoye', 'accepte', 'refuse', 'paye', 'annule']
 
 export default function Devis() {
   const { entreprise } = useSession()
   const [docs, setDocs] = useState<Document[]>([])
   const [clients, setClients] = useState<Client[]>([])
-  const [type, setType] = useState<'devis' | 'facture'>('devis')
-  const [client, setClient] = useState(''); const [objet, setObjet] = useState('')
-  const [lignes, setLignes] = useState<Ligne[]>([{ ...vide }])
+  const [ouvert, setOuvert] = useState(false)
+  const [voir, setVoir] = useState<Document | null>(null)
+  const [type, setType] = useState<'devis' | 'facture'>('devis'); const [nature, setNature] = useState('standard')
+  const [client, setClient] = useState(''); const [objet, setObjet] = useState(''); const [prestation, setPrestation] = useState('')
+  const [retenue, setRetenue] = useState(0); const [autoliq, setAutoliq] = useState(false); const [tvaReduite, setTvaReduite] = useState(false)
+  const [delai, setDelai] = useState(''); const [lignes, setLignes] = useState<Ligne[]>([{ ...vide }])
   const [msg, setMsg] = useState('')
 
   async function charger() {
@@ -21,50 +27,75 @@ export default function Devis() {
   }
   useEffect(() => { charger() }, [])
 
-  const t = totaux(lignes)
+  const t = calcul(autoliq ? lignes.map(l => ({ ...l, tva_taux: 0 })) : lignes)
   const maj = (i: number, p: Partial<Ligne>) => setLignes(lignes.map((l, k) => k === i ? { ...l, ...p } : l))
 
   async function enregistrer() {
     setMsg('')
-    const annee = new Date().getFullYear()
-    const n = docs.filter(d => d.type === type && d.numero.startsWith(String(annee))).length + 1
-    const numero = `${annee}-${String(n).padStart(4, '0')}`
+    if (!client) return setMsg('Choisissez un client.')
+    const valides = lignes.filter(l => l.designation)
+    if (!valides.length) return setMsg('Ajoutez au moins une ligne.')
     const { data, error } = await supabase.from('documents').insert({
-      entreprise_id: entreprise!.id, type, numero, client_id: client || null, objet: objet || null }).select('id').single()
+      entreprise_id: entreprise!.id, type, nature: type === 'facture' ? nature : 'standard', client_id: client, objet: objet || null,
+      date_prestation: prestation || null, retenue_garantie_pct: retenue, autoliquidation: autoliq,
+      mention_tva_reduite: tvaReduite ? MENTION_TVA_REDUITE : null, delai_execution: delai || null }).select('id').single()
     if (error) return setMsg(error.message)
     const { error: e2 } = await supabase.from('document_lignes').insert(
-      lignes.filter(l => l.designation).map((l, i) => ({ ...l, document_id: data.id, ordre: i })))
+      valides.map((l, i) => ({ ...l, tva_taux: autoliq ? 0 : l.tva_taux, document_id: data.id, ordre: i })))
     if (e2) return setMsg(e2.message)
-    setLignes([{ ...vide }]); setObjet(''); charger()
+    setLignes([{ ...vide }]); setObjet(''); setOuvert(false); charger()
   }
-  async function statut(id: string, s: string) { await supabase.from('documents').update({ statut: s }).eq('id', id); charger() }
+  async function action(nom: string, args: Record<string, string>) {
+    setMsg(''); const { error } = await supabase.rpc(nom, args); if (error) setMsg(error.message); charger()
+  }
+  async function supprimer(d: Document) {
+    if (!confirm('Supprimer ce brouillon ?')) return
+    const { error } = await supabase.from('documents').delete().eq('id', d.id); if (error) setMsg(error.message); charger()
+  }
+  async function statut(id: string, s: string) { const { error } = await supabase.from('documents').update({ statut: s }).eq('id', id); if (error) setMsg(error.message); charger() }
+
+  if (voir) return <DocumentVue doc={voir} onClose={() => setVoir(null)} />
 
   return <>
     <h1>Devis & factures</h1>
-    <div className="bloc">
+    <p className="sous">Un document émis est figé et reçoit un numéro continu. Pour corriger une facture émise : crée un avoir.</p>
+    {msg && <p className="alerte">{msg}</p>}
+    {!ouvert ? <p><button className="primaire" onClick={() => setOuvert(true)}>+ Nouveau document</button></p> : <div className="bloc">
       <div className="grille">
-        <select value={type} onChange={e => setType(e.target.value as 'devis' | 'facture')}><option value="devis">Devis</option><option value="facture">Facture</option></select>
-        <select value={client} onChange={e => setClient(e.target.value)}><option value="">Client…</option>{clients.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}</select>
-        <input placeholder="Objet" value={objet} onChange={e => setObjet(e.target.value)} />
+        <label>Type<select value={type} onChange={e => setType(e.target.value as 'devis' | 'facture')}><option value="devis">Devis</option><option value="facture">Facture</option></select></label>
+        {type === 'facture' && <label>Nature<select value={nature} onChange={e => setNature(e.target.value)}>
+          {Object.entries(NATURES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
+        <label>Client<select value={client} onChange={e => setClient(e.target.value)}><option value="">Choisir…</option>{clients.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}</select></label>
+        <label>Objet<input value={objet} onChange={e => setObjet(e.target.value)} /></label>
+        {type === 'facture' && <label>Date de prestation<input type="date" value={prestation} onChange={e => setPrestation(e.target.value)} /></label>}
+        {type === 'devis' && <label>Délai d'exécution<input placeholder="ex. 3 semaines" value={delai} onChange={e => setDelai(e.target.value)} /></label>}
+        <label>Retenue de garantie (max 5 %)<input type="number" min={0} max={5} step={0.5} value={retenue} onChange={e => setRetenue(Math.min(5, Math.max(0, Number(e.target.value))))} /></label>
       </div>
+      <label className="coche"><input type="checkbox" checked={autoliq} onChange={e => setAutoliq(e.target.checked)} /> Sous-traitance : autoliquidation de la TVA (facture à 0 % de TVA)</label>
+      <label className="coche"><input type="checkbox" checked={tvaReduite} onChange={e => setTvaReduite(e.target.checked)} /> Travaux à TVA réduite (5,5 % / 10 %) : ajouter la mention d'éligibilité</label>
       {lignes.map((l, i) => <div className="grille lignes" key={i}>
         <input placeholder="Désignation" value={l.designation} onChange={e => maj(i, { designation: e.target.value })} />
         <input type="number" step="0.01" value={l.quantite} onChange={e => maj(i, { quantite: Number(e.target.value) })} />
         <input value={l.unite} onChange={e => maj(i, { unite: e.target.value })} />
         <input type="number" step="0.01" placeholder="Prix HT" value={l.prix_unitaire_cents / 100 || ''} onChange={e => maj(i, { prix_unitaire_cents: Math.round(Number(e.target.value) * 100) })} />
-        <select value={l.tva_taux} onChange={e => maj(i, { tva_taux: Number(e.target.value) })}>
+        <select disabled={autoliq} value={autoliq ? 0 : l.tva_taux} onChange={e => maj(i, { tva_taux: Number(e.target.value) })}>
           <option value={20}>TVA 20 %</option><option value={10}>TVA 10 %</option><option value={5.5}>TVA 5,5 %</option><option value={0}>TVA 0 %</option></select>
       </div>)}
       <button onClick={() => setLignes([...lignes, { ...vide }])}>+ Ligne</button>
       <p>Total HT <b>{euros(t.ht)}</b> · TVA <b>{euros(t.tva)}</b> · TTC <b>{euros(t.ttc)}</b></p>
-      {msg && <p className="alerte">{msg}</p>}
-      <button className="primaire" onClick={enregistrer}>Enregistrer le {type}</button>
-    </div>
+      <button className="primaire" onClick={enregistrer}>Enregistrer en brouillon</button> <button onClick={() => setOuvert(false)}>Annuler</button>
+    </div>}
     {docs.map(d => <div className="ligne" key={d.id}>
-      <div><b>{d.type === 'devis' ? 'Devis' : d.type === 'facture' ? 'Facture' : 'Avoir'} {d.numero}</b>
-        <div className="sous">{[d.clients?.nom, d.objet, dateFr(d.date_emission)].filter(Boolean).join(' · ')}</div></div>
-      <select value={d.statut} onChange={e => statut(d.id, e.target.value)}>
-        {['brouillon', 'envoye', 'accepte', 'refuse', 'paye', 'annule'].map(s => <option key={s}>{s}</option>)}</select>
+      <div><b>{libelleDoc(d)}</b> {!d.emis_le && <span className="badge">brouillon</span>}
+        <div className="sous">{[d.clients?.nom, d.objet, d.emis_le ? dateFr(d.date_emission) : null].filter(Boolean).join(' · ')}</div></div>
+      <div className="actions">
+        <button onClick={() => setVoir(d)}>Voir / PDF</button>
+        {!d.emis_le && <><button className="primaire" onClick={() => action('emettre_document', { p_id: d.id })}>Émettre</button><button onClick={() => supprimer(d)}>Supprimer</button></>}
+        {d.emis_le && d.type === 'devis' && <button onClick={() => action('devis_vers_facture', { p_devis: d.id })}>→ Facture</button>}
+        {d.emis_le && d.type === 'facture' && <button onClick={() => action('creer_avoir', { p_facture: d.id })}>Créer un avoir</button>}
+        {d.emis_le && d.type !== 'avoir' && <select value={d.statut} onChange={e => statut(d.id, e.target.value)}>
+          {[d.statut, ...STATUTS.filter(s => s !== d.statut)].map(s => <option key={s}>{s}</option>)}</select>}
+      </div>
     </div>)}
   </>
 }

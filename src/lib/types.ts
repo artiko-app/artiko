@@ -6,5 +6,16 @@ export interface Client { id: string; nom: string; type: string; email: string |
 export interface Chantier { id: string; nom: string; statut: string; ville: string | null; client_id: string | null; date_debut: string | null; date_fin: string | null; clients?: { nom: string } | null }
 export interface Abonnement { plan_code: string; statut: string; essai_fin: string; periodicite: string }
 export interface HeureJour { id: string; jour: string; debut: string | null; fin: string | null; pause_minutes: number; minutes_travaillees: number; repas: boolean; validation: 'dec' | 'fait'; statut_jour: string; membre_id: string; chantier_id: string | null }
-export interface Document { id: string; type: string; numero: string; statut: string; date_emission: string; objet: string | null; clients?: { nom: string } | null }
-export interface Ligne { designation: string; quantite: number; unite: string; prix_unitaire_cents: number; tva_taux: number }
+export interface Document {
+  id: string; type: 'devis' | 'facture' | 'avoir'; numero: string | null; statut: string; date_emission: string; objet: string | null
+  client_id: string | null; chantier_id: string | null; nature: string; date_prestation: string | null; retenue_garantie_pct: number
+  autoliquidation: boolean; mention_tva_reduite: string | null; validite_jours: number; delai_execution: string | null
+  devis_payant: boolean; document_origine_id: string | null; emis_le: string | null; hash: string | null
+  clients?: { nom: string } | null
+}
+export interface Legal {
+  entreprise_id: string; forme_juridique: string | null; capital_cents: number | null; rcs: string | null; regime_tva: 'reel' | 'franchise'
+  assureur_decennale: string | null; police_decennale: string | null; zone_decennale: string; iban: string | null; bic: string | null
+  conditions_paiement: string; mentions_recouvrement: string
+}
+export interface Ligne { id?: string; ordre?: number; designation: string; quantite: number; unite: string; prix_unitaire_cents: number; tva_taux: number }

@@ -41,3 +41,34 @@ table { width:100%; background:var(--carte); border-collapse:collapse; border-ra
 button.google { display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; color:#1f1f1f; border-color:#fff; font-weight:600; }
 button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; } button.google svg { width:18px; height:18px; }
 @media (max-width:760px) { .app { grid-template-columns:1fr; } aside { flex-direction:row; flex-wrap:wrap; border-right:none; border-bottom:1px solid var(--bord); } aside nav { flex-direction:row; flex-wrap:wrap; } main { padding:14px; } }
+
+/* ── Documents (devis / factures) ── */
+.coche{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.coche input{width:auto}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#1e2a44;color:#93c5fd;margin-left:6px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.actions button,.actions select{font-size:13px;padding:6px 10px}
+.ok{color:#4ade80}
+.vue-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.feuille{background:#fff;color:#111;padding:36px;border-radius:10px;max-width:820px;font-size:13px;line-height:1.5}
+.feuille *{color:#111}
+.feuille-tete{display:flex;justify-content:space-between;gap:24px;margin-bottom:18px}
+.feuille .droite{text-align:right}
+.feuille .gros{font-size:16px}
+.feuille .client-bloc{margin-top:12px;padding:10px;border:1px solid #ccc;border-radius:6px;text-align:left}
+.feuille table{width:100%;border-collapse:collapse;margin:14px 0}
+.feuille th{background:#eef2ff;text-align:left;padding:6px;border-bottom:1px solid #999}
+.feuille td{padding:6px;border-bottom:1px solid #ddd}
+.feuille .totaux{margin-left:auto;width:320px;text-align:right}
+.feuille .totaux div{display:flex;justify-content:space-between;padding:2px 0}
+.feuille .mentions{margin-top:18px;font-size:11px;color:#444}
+.feuille .petit{font-size:9px;color:#777}
+@media print{
+  body{background:#fff}
+  aside,.no-print,.bandeau-demo{display:none!important}
+  .app{display:block}main{padding:0!important;margin:0!important}
+  .feuille{box-shadow:none;border-radius:0;padding:0;max-width:none}
+}
+.feuille table,.feuille tbody,.feuille tr,.feuille td{background:#fff!important;color:#111!important}
+.feuille th{color:#111!important}
+.feuille td{border-bottom:1px solid #ddd}
