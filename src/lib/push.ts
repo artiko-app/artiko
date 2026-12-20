@@ -26,6 +26,6 @@ export async function activerNotifications(): Promise<string> {
 }
 
 /** Prévient les personnes concernées (e-mail + push). Sans attente : si ça échoue, rien ne bloque l'appli. */
-export function notifier(evenement: 'affectation' | 'avancement', params: { chantier_id: string; membre_id?: string }) {
+export function notifier(evenement: 'affectation' | 'avancement' | 'absence_demande' | 'absence_decision', params: { chantier_id?: string; membre_id?: string; absence_id?: string }) {
   supabase.functions.invoke('notifier', { body: { evenement, ...params } }).catch(() => {})
 }

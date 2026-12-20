@@ -3,6 +3,8 @@
 //   { evenement: 'test' }                                 -> notification de test à soi-même
 //   { evenement: 'affectation', chantier_id, membre_id }  -> le patron affecte un salarié à un chantier
 //   { evenement: 'avancement', chantier_id }              -> un salarié met à jour l'avancement : le patron est prévenu
+//   { evenement: 'absence_demande', absence_id }          -> un salarié demande un congé / signale une absence : le patron est prévenu
+//   { evenement: 'absence_decision', absence_id }         -> le patron accepte ou refuse : le salarié est prévenu
 // Secrets Supabase : RESEND_API_KEY (déjà créé pour les invitations).
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
@@ -32,7 +34,7 @@ function mail(titre: string, texte: string, bouton: string, lien: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   try {
-    const { evenement, chantier_id, membre_id } = await req.json()
+    const { evenement, chantier_id, membre_id, absence_id } = await req.json()
     const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
     const { data: u } = await db.auth.getUser()
@@ -80,6 +82,34 @@ Deno.serve(async (req) => {
         destinataires = (patrons ?? []).filter(p => p.user_id !== moi.id).map(p => ({ user_id: p.user_id, email: p.email }))
         titre = `${ch.nom} : ${av.pourcentage} %`; texte = `${auteur?.prenom ?? 'Un salarié'} a mis à jour l'avancement du chantier « ${ch.nom} » : ${av.pourcentage} %.`
         url = '/chantiers'
+      }
+    } else if (evenement === 'absence_demande' || evenement === 'absence_decision') {
+      // La lecture passe par les droits de l'appelant : il ne voit que ses absences (salarié) ou celles de son entreprise (patron).
+      const { data: ab } = await db.from('absences').select('id, entreprise_id, membre_id, type, moment, debut, fin, heure_debut, heure_fin, motif, statut').eq('id', absence_id).maybeSingle()
+      if (!ab) return rep({ erreur: 'Demande introuvable.' }, 404)
+      const { data: moiMembre } = await db.from('membres').select('id, role').eq('user_id', moi.id).eq('entreprise_id', ab.entreprise_id).eq('actif', true).maybeSingle()
+      if (!moiMembre) return rep({ erreur: 'Accès refusé.' }, 403)
+      const { data: sal } = await admin.from('membres').select('user_id, email, prenom, nom').eq('id', ab.membre_id).maybeSingle()
+      const d = (x: string) => x.split('-').reverse().join('/')
+      const hh = (t: string | null) => (t ?? '').slice(0, 5).replace(':', 'h')
+      const quand = ab.moment === 'matin' ? `le ${d(ab.debut)}, le matin` : ab.moment === 'apres_midi' ? `le ${d(ab.debut)}, l'après-midi`
+        : ab.moment === 'heures' ? `le ${d(ab.debut)} de ${hh(ab.heure_debut)} à ${hh(ab.heure_fin)}`
+        : ab.debut === ab.fin ? `le ${d(ab.debut)}` : `du ${d(ab.debut)} au ${d(ab.fin)}`
+      const genre = ab.type === 'conge' ? 'congé' : 'absence'
+      url = '/absences'
+      if (evenement === 'absence_demande') {
+        if (moiMembre.id !== ab.membre_id || ab.statut !== 'demande') return rep({ erreur: 'Accès refusé.' }, 403)
+        const { data: patrons } = await admin.from('membres').select('user_id, email').eq('entreprise_id', ab.entreprise_id).eq('role', 'patron').eq('actif', true)
+        destinataires = (patrons ?? []).map(p => ({ user_id: p.user_id, email: p.email }))
+        titre = ab.type === 'conge' ? 'Demande de congé' : 'Absence signalée'
+        texte = `${sal?.prenom ?? ''} ${sal?.nom ?? ''} : ${genre} ${quand}${ab.motif ? ` (${ab.motif})` : ''}. À accepter ou refuser.`.trim()
+        bouton = 'Répondre à la demande'
+      } else {
+        if (moiMembre.role !== 'patron' || ab.statut === 'demande') return rep({ erreur: 'Accès refusé.' }, 403)
+        destinataires = [{ user_id: sal?.user_id ?? null, email: sal?.email ?? null }]
+        titre = ab.statut === 'accepte' ? 'Demande acceptée' : 'Demande refusée'
+        texte = `Ton ${genre} ${quand} est ${ab.statut === 'accepte' ? 'accepté' : 'refusé'}.`
+        bouton = 'Voir mes demandes'
       }
     } else return rep({ erreur: 'Événement inconnu.' }, 400)
 

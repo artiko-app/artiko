@@ -180,3 +180,7 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
 .segments button.actif { background: #1d4ed8; border-color: #3b82f6; color: #fff; font-weight: 700 }
 .choisis { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px }
 .choisis .pastille { display: inline-flex; gap: 6px; align-items: center }
+.segments.deux { grid-template-columns: 1fr 1fr }
+.statut-abs.demande { color: #fbbf24; border-color: #78560f }
+.statut-abs.accepte { color: #4ade80; border-color: #1c6b3a }
+.statut-abs.refuse { color: #f87171; border-color: #7a2323 }
