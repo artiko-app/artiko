@@ -6,28 +6,20 @@ import Tarifs from '../components/Tarifs'
 import type { Plan } from '../lib/types'
 import '../landing.css'
 
-/** Affiche une vraie photo si elle existe dans /photos, sinon une capture de l'appli. */
 const U = 'https://images.unsplash.com/'
 
-function Visuel({ photo, capture, alt, classe }: { photo: string; capture: string; alt: string; classe?: string }) {
-  const [ok, setOk] = useState(true)
-  return ok
-    ? <img className={'lp-photo ' + (classe ?? '')} src={photo.startsWith('http') ? photo : `${import.meta.env.BASE_URL}photos/${photo}`} alt={alt} loading="lazy" onError={() => setOk(false)} />
-    : <img className={'lp-capture ' + (classe ?? '')} src={`${import.meta.env.BASE_URL}captures/${capture}`} alt={alt} loading="lazy" />
-}
-
 const FONCTIONS = [
-  ['Chantiers sous contrôle', 'Chaque chantier avec son client, son adresse, son statut, son équipe et son avancement en pourcentage. Tu vois tout en un coup d\'œil.'],
-  ['Les plans dans la poche de tes gars', 'Tu déposes un plan, tu choisis l\'équipe. Chaque salarié affecté le télécharge sur son téléphone, avec l\'adresse et l\'itinéraire.'],
-  ['Photos et avancement depuis le chantier', 'Ton salarié indique où il en est et envoie des photos. Tu reçois l\'info sans passer un coup de fil.'],
-  ['Devis et factures', 'Lignes, quantités, TVA à 20 %, 10 %, 5,5 % ou 0 %. Totaux et numérotation automatiques, PDF Factur-X téléchargeable.'],
-  ['Heures, absences et matériel', 'Les heures se saisissent depuis le téléphone, les congés se demandent en deux clics, le matériel manquant arrive en notification.'],
-  ['Une équipe invitée en 10 secondes', 'Tu crées la fiche, tu envoies un code par SMS ou WhatsApp. Le salarié ne voit jamais tes devis, tes factures ni tes prix.'],
+  ['🏗️', 'Chantiers', 'Client, adresse, équipe et avancement en pourcentage, pour chaque chantier.'],
+  ['📐', 'Plans', 'Tu déposes un plan, tu choisis l\'équipe, elle le télécharge sur son téléphone.'],
+  ['📸', 'Photos et vidéos', 'Tes salariés envoient des photos du chantier. Tu les vois tout de suite.'],
+  ['🧾', 'Devis et factures', 'TVA, totaux et numéros automatiques. PDF Factur-X prêt à envoyer.'],
+  ['🕒', 'Heures et absences', 'Les heures se saisissent au téléphone, les congés se demandent en deux clics.'],
+  ['👷', 'Équipe', 'Tu invites un salarié par code. Il ne voit jamais tes devis ni tes prix.'],
 ]
 const ETAPES = [
-  ['Tu crées ton espace', 'Une adresse e-mail et le nom de ton entreprise. 14 jours gratuits, sans carte bancaire.'],
-  ['Tu ajoutes tes clients et tes salariés', 'Chacun reçoit un code d\'invitation et accède à son propre espace.'],
-  ['Tu pilotes tes chantiers', 'Planning, heures, matériel, devis et factures au même endroit.'],
+  ['Tu crées ton chantier', 'Nom, adresse, client. Tu choisis les salariés qui y travaillent et tu ajoutes les plans.'],
+  ['Ton équipe l\'ouvre sur son téléphone', 'Adresse, itinéraire, plans à télécharger. Rien à installer : ça marche dans le navigateur.'],
+  ['Tu vois où ça en est', 'Ils indiquent l\'avancement et envoient des photos. Toi, tu suis tout depuis ton bureau.'],
 ]
 const FAQ = [
   ['Faut-il une carte bancaire pour l\'essai ?', 'Non. Les 14 jours d\'essai sont gratuits et sans carte bancaire.'],
@@ -40,7 +32,7 @@ const FAQ = [
 
 function HeroPhoto() {
   const [ok, setOk] = useState(true)
-  return ok ? <img src={`${U}photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1800&q=70`} alt="" onError={() => setOk(false)} /> : null
+  return ok ? <img src={`${U}photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1600&q=75`} alt="Chantier de construction vu du ciel avec des ouvriers" onError={() => setOk(false)} /> : null
 }
 
 export default function Landing() {
@@ -60,52 +52,47 @@ export default function Landing() {
         <nav><a href="#outil">L'outil</a><a href="#tarifs">Tarifs</a><a href="#faq">FAQ</a><Link to="/connexion">Connexion</Link></nav>
       </header>
 
-      <section className="lp-hero">
-        <div className="lp-hero-fond"><HeroPhoto /></div>
-        <div className="lp-hero-texte">
-          <p className="lp-kicker">LE LOGICIEL DES ENTREPRISES DU BÂTIMENT</p>
-          <h1>Ton bureau et tes chantiers, enfin au même endroit.</h1>
-          <p className="lp-sub">Tu prépares tout depuis ton ordinateur : chantiers, équipe, plans, devis et factures. Tes salariés ont tout dans leur poche : adresse, plans, avancement. Tu paies selon le nombre de salariés, pas selon les fonctionnalités.</p>
-          <div className="lp-cta"><Link className="lp-btn" to="/inscription">Essaie 14 jours gratuitement →</Link></div>
-          <p className="lp-note">À partir de {depart}€/mois, sans CB.</p>
-        </div>
-        <div className="lp-appareils">
-          <img className="lp-ecran" src={`${import.meta.env.BASE_URL}captures/patron-chantiers.png`} alt="Artiko sur ordinateur : la liste des chantiers avec leur avancement" />
-          <img className="lp-tel" src={`${import.meta.env.BASE_URL}captures/salarie-accueil.png`} alt="Artiko sur téléphone : le chantier du salarié avec l'adresse, l'itinéraire et l'avancement" />
-        </div>
+      <section className="lp-hero lp-hero-simple">
+        <p className="lp-kicker">POUR LES ENTREPRISES DU BÂTIMENT</p>
+        <h1>Gère tes chantiers et ton équipe depuis un seul endroit.</h1>
+        <p className="lp-sub">Artiko est un logiciel simple pour les patrons du bâtiment : tu organises tes chantiers, tes salariés les ouvrent sur leur téléphone, et tu vois où ils en sont.</p>
+        <div className="lp-cta"><Link className="lp-btn" to="/inscription">Essaie 14 jours gratuitement →</Link></div>
+        <p className="lp-note">À partir de {depart}€/mois · Sans carte bancaire · Sans engagement</p>
       </section>
 
-      <section className="lp-section lp-duo">
-        <p className="lp-kicker">DU BUREAU AU CHANTIER</p>
-        <h2>Tu prépares. Ils exécutent.</h2>
-        <div className="lp-duo-grille">
-          <figure>
-            <Visuel photo={`${U}photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=70`} capture="patron-chantiers.png" alt="Un chef d'entreprise gère ses chantiers sur son ordinateur" />
-            <figcaption><h3>Toi, au bureau</h3><p>Tu crées le chantier, tu choisis l'équipe, tu déposes les plans et tu suis l'avancement en temps réel.</p></figcaption>
-          </figure>
-          <figure>
-            <Visuel photo={`${U}photo-1694521787162-5373b598945c?auto=format&fit=crop&w=1200&q=70`} capture="salarie-accueil.png" alt="Une équipe sur un chantier de construction" classe="lp-vertical" />
-            <figcaption><h3>Eux, sur le chantier</h3><p>Ils ouvrent l'appli sur leur téléphone : adresse, itinéraire, plans à télécharger. Ils indiquent où ils en sont et envoient des photos.</p></figcaption>
-          </figure>
-        </div>
+      <section className="lp-bandeau"><HeroPhoto /></section>
+
+      <section className="lp-section">
+        <p className="lp-kicker">COMMENT ÇA MARCHE</p>
+        <h2>3 étapes, c'est tout.</h2>
+        <ol className="lp-etapes lp-etapes-gros">
+          {ETAPES.map(([t, d], i) => <li key={t}><span>{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></li>)}
+        </ol>
       </section>
 
       <section id="outil" className="lp-section">
-        <p className="lp-kicker">L'OUTIL</p>
-        <h2>Ce que tu fais avec Artiko</h2>
+        <p className="lp-kicker">CE QUE TU Y TROUVES</p>
+        <h2>Tout pour tes chantiers, rien de compliqué.</h2>
         <div className="lp-grille">
-          {FONCTIONS.map(([t, d]) => <article key={t}><h3>{t}</h3><p>{d}</p></article>)}
+          {FONCTIONS.map(([i, t, d]) => <article key={t}><span className="lp-ico">{i}</span><h3>{t}</h3><p>{d}</p></article>)}
+        </div>
+      </section>
+
+      <section className="lp-section lp-vue">
+        <p className="lp-kicker">L'APPLI EN VRAI</p>
+        <h2>Un écran pour toi, un autre pour tes salariés.</h2>
+        <div className="lp-vue-grille">
+          <figure>
+            <img src={`${import.meta.env.BASE_URL}captures/patron-chantiers.png`} alt="Artiko sur ordinateur : la liste des chantiers" loading="lazy" />
+            <figcaption><b>Toi, sur ordinateur</b><span>Tu crées les chantiers, tu choisis l'équipe, tu suis l'avancement.</span></figcaption>
+          </figure>
+          <figure className="lp-vue-tel">
+            <img src={`${import.meta.env.BASE_URL}captures/salarie-accueil.png`} alt="Artiko sur téléphone : le chantier du salarié" loading="lazy" />
+            <figcaption><b>Tes salariés, sur téléphone</b><span>Ils voient leur chantier, l'adresse et les plans.</span></figcaption>
+          </figure>
         </div>
         <div className="lp-cta"><Link className="lp-btn" to="/inscription">Essaie 14 jours gratuitement →</Link></div>
         <p className="lp-note">À partir de {depart}€/mois, sans CB.</p>
-      </section>
-
-      <section className="lp-section">
-        <p className="lp-kicker">POUR COMMENCER</p>
-        <h2>Prêt en quelques minutes.</h2>
-        <ol className="lp-etapes">
-          {ETAPES.map(([t, d], i) => <li key={t}><span>{i + 1}</span><div><h3>{t}</h3><p>{d}</p></div></li>)}
-        </ol>
       </section>
 
       <section id="tarifs" className="lp-section lp-tarifs">
