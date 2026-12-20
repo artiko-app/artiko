@@ -7,7 +7,7 @@ interface A { id: string; membre_id: string; pourcentage: number; commentaire: s
 interface M { id: string; prenom: string; nom: string }
 
 /** Où en est le chantier : le salarié affecté met à jour (saisie), le patron voit le dernier état et l'historique. */
-export default function Avancement({ chantierId, entrepriseId, membreId, saisie }: { chantierId: string; entrepriseId: string; membreId?: string; saisie?: boolean }) {
+export default function Avancement({ chantierId, entrepriseId, membreId, saisie, joli }: { chantierId: string; entrepriseId: string; membreId?: string; saisie?: boolean; joli?: boolean }) {
   const [liste, setListe] = useState<A[]>([]); const [noms, setNoms] = useState<Record<string, string>>({})
   const [pct, setPct] = useState(0); const [com, setCom] = useState(''); const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false)
   async function charger() {
@@ -25,6 +25,29 @@ export default function Avancement({ chantierId, entrepriseId, membreId, saisie 
     setCom(''); setOk(true); setTimeout(() => setOk(false), 4000); charger()
   }
   const der = liste[0]
+  if (joli) {
+    const R = 38, C = 2 * Math.PI * R, v = der?.pourcentage ?? 0
+    return <div className="av-joli">
+      <div className="av-haut">
+        <svg viewBox="0 0 100 100" className="anneau" aria-label={`Avancement ${v} %`}>
+          <defs><linearGradient id={'g' + chantierId} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#60a5fa" /><stop offset="1" stopColor="#2563eb" /></linearGradient></defs>
+          <circle cx="50" cy="50" r={R} fill="none" stroke="#1b2130" strokeWidth="10" />
+          <circle cx="50" cy="50" r={R} fill="none" stroke={`url(#g${chantierId})`} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(C * v) / 100} ${C}`} transform="rotate(-90 50 50)" />
+          <text x="50" y="57" textAnchor="middle" fontSize="22" fontWeight="800" fill="#fff">{v}%</text>
+        </svg>
+        <div><b>Où en est le chantier</b>
+          <div className="sous">{der ? `Mis à jour par ${noms[der.membre_id] ?? '…'} le ${dateFr(der.created_at)}` : 'Pas encore d\'avancement indiqué.'}</div>
+          {der?.commentaire && <div className="av-com">{der.commentaire}</div>}</div>
+      </div>
+      {saisie && <details className="acc-pli"><summary>✏️ Mettre à jour l’avancement</summary>
+        <label>Où tu en es : <b>{pct} %</b>
+          <input type="range" min={0} max={100} step={5} value={pct} onChange={e => setPct(Number(e.target.value))} style={{ width: '100%' }} /></label>
+        <input placeholder="Ce qui est fait, ce qui reste (facultatif)" value={com} onChange={e => setCom(e.target.value)} style={{ width: '100%' }} />
+        <p><button className="primaire" onClick={enregistrer}>Envoyer au patron</button> {ok && <span className="ok">Envoyé au patron.</span>}</p>
+        {msg && <p className="alerte">{msg}</p>}
+      </details>}
+    </div>
+  }
   return <div>
     <div className="barre"><div style={{ width: (der?.pourcentage ?? 0) + '%' }} /></div>
     <div className="sous">{der ? <><b>{der.pourcentage} %</b> · {noms[der.membre_id] ?? ''} le {dateFr(der.created_at)}{der.commentaire ? ' — ' + der.commentaire : ''}</> : 'Pas encore d\'avancement indiqué.'}</div>

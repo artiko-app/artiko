@@ -6,6 +6,7 @@ import { iso } from '../lib/format'
 import Photos from '../components/Photos'
 import Avancement from '../components/Avancement'
 import { ouvrirDocument, telechargerDocument } from '../lib/fichiers'
+import { estVideo, urlImage } from '../lib/photos'
 
 interface Ch { id: string; nom: string; adresse: string | null; code_postal: string | null; ville: string | null; description: string | null }
 interface Doc { id: string; nom: string; chemin: string; chantier_id: string }
@@ -23,6 +24,7 @@ export default function Journee() {
   const [msg, setMsg] = useState('')
   const [collegues, setCollegues] = useState<{ id: string; prenom: string; nom: string; fonction?: string; chef_id?: string | null }[]>([])
   useEffect(() => { supabase.from('membres').select('id, prenom, nom, fonction, chef_id').eq('actif', true).then(({ data }) => setCollegues((data ?? []) as typeof collegues)) }, [])
+  const [couv, setCouv] = useState<Record<string, string>>({})
   const [note, setNote] = useState(''); const [noteOk, setNoteOk] = useState(false)
 
   async function charger() {
@@ -32,6 +34,13 @@ export default function Journee() {
     setChantiers(((await supabase.from('chantiers').select('id, nom, adresse, code_postal, ville, description')).data ?? []) as Ch[])
     setDocs(((await supabase.from('chantier_documents').select('*')).data ?? []) as Doc[])
     setCharge(true)
+    // photo de couverture : la plus récente (les vidéos ne servent pas de couverture ici)
+    const ph = ((await supabase.from('chantier_photos').select('chantier_id, chemin').order('created_at', { ascending: false })).data ?? []) as { chantier_id: string; chemin: string }[]
+    const premiere: Record<string, string> = {}
+    for (const x of ph) if (!estVideo(x.chemin) && !premiere[x.chantier_id]) premiere[x.chantier_id] = x.chemin
+    const urls: Record<string, string> = {}
+    for (const [id, chemin] of Object.entries(premiere)) { const u = await urlImage(chemin); if (u) urls[id] = u }
+    setCouv(urls)
   }
   useEffect(() => { charger() }, [])
 
@@ -43,41 +52,55 @@ export default function Journee() {
   }
 
   const tries = [...chantiers].sort((a, b) => Number(duJour.includes(b.id)) - Number(duJour.includes(a.id)))
+  const chef = membre!.fonction !== 'chef' && membre!.chef_id ? collegues.find(c => c.id === membre!.chef_id) : null
+  const ini = (c: { prenom: string; nom: string }) => ((c.prenom[0] ?? '') + (c.nom[0] ?? '')).toUpperCase()
+  const nbJour = tries.filter(c => duJour.includes(c.id)).length
   return <>
-    <h1>Bonjour {membre!.prenom}</h1>
-    <p className="sous">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    <header className="acc-hero">
+      <h1>Bonjour {membre!.prenom}</h1>
+      <p className="acc-date">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p className="acc-jour">{!charge ? '…' : nbJour > 0 ? `${nbJour} chantier${nbJour > 1 ? 's' : ''} au programme aujourd’hui` : tries.length > 0 ? 'Rien de prévu aujourd’hui au planning' : 'Aucun chantier pour le moment'}</p>
+      {chef && <div className="acc-chef"><span className="acc-av">{ini(chef)}</span><span>Ton chef d’équipe<b>{chef.prenom} {chef.nom}</b></span></div>}
+    </header>
 
-    {membre!.fonction === 'chef' && <div className="bloc equipe-bloc"><b>Mon équipe</b>
+    {membre!.fonction === 'chef' && <div className="acc-equipe"><b>Mon équipe</b>
       <div className="equipe-puces">{collegues.filter(c => c.chef_id === membre!.id).map(c => <span key={c.id} className="pastille">{c.prenom} {c.nom} · {c.fonction === 'interimaire' ? 'intérimaire' : 'salarié'}</span>)}
         {collegues.filter(c => c.chef_id === membre!.id).length === 0 && <span className="sous">Personne pour l'instant.</span>}</div></div>}
-    {membre!.fonction !== 'chef' && membre!.chef_id && (() => { const ch = collegues.find(c => c.id === membre!.chef_id); return ch ? <p className="sous">Ton chef d'équipe : <b>{ch.prenom} {ch.nom}</b></p> : null })()}
 
-    <h2>{tries.length > 1 ? 'Mes chantiers' : 'Mon chantier'}</h2>
-    {charge && tries.length === 0 && <div className="bloc"><p>Ton patron ne t'a pas encore affecté à un chantier.</p><p className="sous">Dès qu'il le fait, il apparaît ici avec l'adresse et les plans.</p></div>}
+    {charge && tries.length === 0 && <div className="acc-vide"><div>🏗️</div><b>Ton patron ne t’a pas encore affecté à un chantier.</b><p className="sous">Dès qu’il le fait, le chantier apparaît ici avec l’adresse, les plans et l’avancement. Tu seras prévenu.</p></div>}
     {tries.map(c => {
       const adr = [c.adresse, c.code_postal, c.ville].filter(Boolean).join(' ')
-      return <div className="bloc" key={c.id}>
-        {duJour.includes(c.id) && <span className="statut-abs accepte">Aujourd'hui</span>}
-        <h2 style={{ marginTop: 6 }}>{c.nom}</h2>
-        {adr ? <div>📍 {adr}</div> : <div className="sous">Adresse pas encore renseignée.</div>}
-        {adr && <p><a href={itineraire(c)} target="_blank" rel="noreferrer"><button className="primaire">Itinéraire</button></a></p>}
-        {c.description && <p>{c.description}</p>}
-        {docs.filter(d => d.chantier_id === c.id).length > 0 && <><h2>Plans et documents</h2>
-          {docs.filter(d => d.chantier_id === c.id).map(d => <div key={d.id}><span className="doc-ligne"><button className="lien" onClick={() => ouvrirDocument(d.chemin)}>📎 {d.nom}</button> <button className="lien" onClick={() => telechargerDocument(d.chemin, d.nom)}>⬇️ Télécharger</button></span></div>)}</>}
-        <h2>Où en est le chantier</h2>
-        <Avancement chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre!.id} saisie />
-        <h2>Photos</h2>
-        <Photos chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre!.id} ajout />
-      </div>
+      const mesDocs = docs.filter(d => d.chantier_id === c.id)
+      return <article className="acc-chantier" key={c.id}>
+        <div className="acc-couv" style={couv[c.id] ? { backgroundImage: `linear-gradient(180deg,#0a0a0b00 35%,#0a0a0bf2),url(${couv[c.id]})` } : undefined}>
+          {duJour.includes(c.id) && <span className="acc-puce">Aujourd’hui</span>}
+          <h2>{c.nom}</h2>
+        </div>
+        <div className="acc-corps">
+          {adr ? <a className="acc-adresse" href={itineraire(c)} target="_blank" rel="noreferrer"><span>📍</span><span>{adr}</span><b>Itinéraire ›</b></a>
+            : <div className="sous">Adresse pas encore renseignée.</div>}
+          {c.description && <p className="acc-desc">{c.description}</p>}
+          <Avancement chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre!.id} saisie joli />
+          <details className="acc-pli"><summary>📎 Plans et documents{mesDocs.length > 0 && <i>{mesDocs.length}</i>}</summary>
+            {mesDocs.length === 0 && <p className="sous">Aucun plan pour ce chantier.</p>}
+            {mesDocs.map(d => <div key={d.id} className="acc-doc"><button className="lien" onClick={() => ouvrirDocument(d.chemin)}>{d.nom}</button><button className="lien" onClick={() => telechargerDocument(d.chemin, d.nom)}>⬇️</button></div>)}
+          </details>
+          <details className="acc-pli"><summary>📷 Photos et vidéos</summary>
+            <Photos chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre!.id} ajout onChange={charger} />
+          </details>
+        </div>
+      </article>
     })}
 
-    <div className="bloc">
-      <h2>Note pour le patron</h2>
-      <textarea rows={3} style={{ width: '100%', font: 'inherit', padding: 9, borderRadius: 8, border: '1px solid var(--bord)', background: '#17181c', color: 'var(--texte)' }}
-        placeholder="Un souci, un retard, une info sur le chantier…" value={note} onChange={e => setNote(e.target.value)} />
+    <div className="acc-tuiles">
+      <NavLink to="/materiel"><span>🧰</span>Matériel manquant</NavLink>
+      <NavLink to="/absences"><span>🌴</span>Congé ou absence</NavLink>
+    </div>
+
+    <details className="acc-pli acc-note"><summary>💬 Écrire un mot au patron</summary>
+      <textarea rows={3} placeholder="Un souci, un retard, une info sur le chantier…" value={note} onChange={e => setNote(e.target.value)} />
       <p><button className="primaire" disabled={!note.trim()} onClick={() => envoyerNote(tries.find(c => duJour.includes(c.id)) ?? tries[0])}>Envoyer au patron</button> {noteOk && <span className="ok">Envoyé.</span>}</p>
       {msg && <p className="alerte">{msg}</p>}
-    </div>
-    <p><NavLink to="/materiel"><button>Signaler du matériel manquant</button></NavLink> <NavLink to="/absences"><button>Poser un congé / une absence</button></NavLink></p>
+    </details>
   </>
 }
