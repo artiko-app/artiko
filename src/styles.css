@@ -295,3 +295,5 @@ button.danger { color: #f87171; border-color: #4a1d1d } button.danger:hover:not(
 .app-salarie .haut-appli .logo-a, .haut-patron .logo-a { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: linear-gradient(160deg, #4f8cff, #1d4ed8); color: #fff; font-size: 19px; font-weight: 800; line-height: 1 }
 .app-salarie .haut-appli span, .haut-patron span { color: #e5e7eb; font-weight: 600; font-size: 16px }
 @media (max-width: 760px) { .equipe-groupe { padding: 10px } .equipe-membres { margin-left: 8px; padding-left: 8px } }
+.equipe-groupe h3 { display: flex; align-items: center; gap: 12px } .equipe-groupe h3 .sous { margin-left: auto; font-weight: 400 }
+.eq-icone { width: 62px; height: 33px; flex: none }

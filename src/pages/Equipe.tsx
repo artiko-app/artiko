@@ -3,6 +3,22 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import type { Abonnement, Membre, Plan } from '../lib/types'
 
+/** Pictogramme bleu : 1, 2 ou 3 personnages selon la taille de l'équipe (chef compris). */
+function IconeEquipe({ n }: { n: number }) {
+  const k = Math.min(3, Math.max(1, n))
+  const pos = k === 1 ? [36] : k === 2 ? [26, 46] : [20, 52, 36]
+  const pers = (x: number, grand: boolean, i: number) => {
+    const e = grand ? 1 : 0.86
+    return <g key={i} transform={`translate(${x} ${grand ? 0 : 2}) scale(${e})`} transform-origin={`${x} 20`}>
+      <circle cx="0" cy="11" r="7" fill={grand ? '#3b82f6' : '#2563eb'} stroke="#0f1115" strokeWidth="2" />
+      <path d="M-12 36c0-8 5-13 12-13s12 5 12 13z" fill={grand ? '#60a5fa' : '#3b82f6'} stroke="#0f1115" strokeWidth="2" />
+    </g>
+  }
+  return <svg className="eq-icone" viewBox="0 0 72 38" role="img" aria-label={`${n} personne${n > 1 ? 's' : ''}`}>
+    {pos.map((x, i) => pers(x, k === 1 || i === pos.length - 1 && k === 3 || k === 2, i))}
+  </svg>
+}
+
 export default function Equipe() {
   const { entreprise } = useSession()
   const [membres, setMembres] = useState<Membre[]>([])
@@ -122,12 +138,12 @@ export default function Equipe() {
         <h2 className="eq-titre">Mon équipe <span className="pastille">{salaries.length}</span></h2>
         {patrons.map(ligne)}
         {chefs.map(c => <div className="equipe-groupe" key={c.id}>
-          <h3>Équipe de {c.prenom} {c.nom}</h3>
+          <h3><IconeEquipe n={1 + salaries.filter(m => m.chef_id === c.id).length} />Équipe de {c.prenom} {c.nom}<span className="sous">{1 + salaries.filter(m => m.chef_id === c.id).length} pers.</span></h3>
           {ligne(c)}
           <div className="equipe-membres">{salaries.filter(m => m.chef_id === c.id).map(ligne)}
             {salaries.filter(m => m.chef_id === c.id).length === 0 && <p className="sous">Personne dans cette équipe pour l'instant.</p>}</div>
         </div>)}
-        {sansChef.length > 0 && <div className="equipe-groupe"><h3>Sans chef d'équipe</h3>{sansChef.map(ligne)}</div>}
+        {sansChef.length > 0 && <div className="equipe-groupe"><h3><IconeEquipe n={sansChef.length} />Sans chef d'équipe<span className="sous">{sansChef.length} pers.</span></h3>{sansChef.map(ligne)}</div>}
         {salaries.length === 0 && <p className="sous">Aucun salarié pour le moment. Invite le premier avec le formulaire ci-dessus.</p>}
         {retires.length > 0 && <details className="eq-retires"><summary>Anciens salariés ({retires.length})</summary>{retires.map(ligne)}</details>}
       </>
