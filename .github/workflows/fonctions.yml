@@ -1,0 +1,25 @@
+# Déploie automatiquement les fonctions Supabase (envoi des mails) quand elles changent.
+# Utilise les mêmes secrets que les migrations (SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF).
+name: Fonctions Supabase
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/functions/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Déployer envoyer-invitation
+        run: supabase functions deploy envoyer-invitation --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"

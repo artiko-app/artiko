@@ -47,6 +47,10 @@ export default function Equipe() {
       const { data: inv } = await supabase.from('invitations').select('membre_id').eq('code', data as string).maybeSingle()
       if (inv) await supabase.from('membres').update({ fonction: f.fonction, chef_id: f.fonction === 'chef' ? null : (f.chef_id || null) }).eq('id', (inv as { membre_id: string }).membre_id)
     }
+    if (mail) {
+      const { error: errMail } = await supabase.functions.invoke('envoyer-invitation', { body: { code: data } })
+      setMsg(errMail ? 'Le mail n’a pas pu partir. Envoie le code par SMS, WhatsApp ou copie le message.' : `Mail d’invitation envoyé à ${mail}.`)
+    }
     setCode(data as string); setCoord({ telephone: tel, email: mail }); setF({ prenom: '', nom: '', poste: '', telephone: '', email: '', fonction: 'ouvrier', chef_id: '' }); charger()
   }
   async function desactiver(id: string) {

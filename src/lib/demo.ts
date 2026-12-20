@@ -264,6 +264,7 @@ export function creerClientDemo() {
   charger()
   return {
     from: (t: string) => new Requete(t), rpc: async (n: string, a: Row = {}) => rpc(n, a),
+    functions: { invoke: async (_n: string, _o?: Row) => ({ data: { ok: true }, error: null }) },
     storage: { from: () => ({
       upload: async (chemin: string, blob: Blob) => { fichiersDemo.set(chemin, URL.createObjectURL(blob)); return { data: { path: chemin }, error: null } },
       remove: async (chemins: string[]) => { chemins.forEach(c => fichiersDemo.delete(c)); return { data: null, error: null } },
