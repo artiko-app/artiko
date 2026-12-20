@@ -30,6 +30,7 @@ export default function Planning() {
     for (const c of chantiers) {
       if (c.statut === 'annule') continue
       if (c.statut === 'termine') r.finis.push(c)
+      else if (c.statut === 'en_pause') r.venir.push(c)
       else if (c.statut === 'en_cours' || joursDe(c.id).includes(auj)) r.cours.push(c)
       else r.venir.push(c)
     }
@@ -44,6 +45,7 @@ export default function Planning() {
   function etiquette(c: Ch) {
     const j = joursDe(c.id)
     if (c.statut === 'termine') return c.date_fin ? `Fini le ${dateFr(c.date_fin)}` : 'Terminé'
+    if (c.statut === 'en_pause') return '⏸ En pause'
     if (j[0] === auj) return "Aujourd'hui"
     if (j[0]) return court(j[0])
     return c.date_debut ? `Dès le ${dateFr(c.date_debut)}` : 'Date à venir'

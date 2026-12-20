@@ -15,4 +15,4 @@ export function totaux(lignes: { quantite: number; prix_unitaire_cents: number; 
   for (const l of lignes) { const t = Math.round(l.quantite * l.prix_unitaire_cents); ht += t; tva += Math.round(t * l.tva_taux / 100) }
   return { ht, tva, ttc: ht + tva }
 }
-export const STATUTS_CHANTIER: Record<string, string> = { a_planifier: 'À planifier', en_cours: 'En cours', termine: 'Terminé', annule: 'Annulé' }
+export const STATUTS_CHANTIER: Record<string, string> = { a_planifier: 'À planifier', en_cours: 'En cours', en_pause: '⏸ En pause', termine: 'Terminé', annule: 'Annulé' }

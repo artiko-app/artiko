@@ -123,6 +123,8 @@ export default function Chantiers() {
           {ouvert === c.id && <div className="detail-ch">
             <section><h4>Statut</h4>
               <select value={c.statut} onChange={e => statut(c.id, e.target.value)}>{Object.entries(STATUTS_CHANTIER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+              {c.statut === 'en_cours' && <button style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_pause')}>⏸ Mettre en pause</button>}
+              {c.statut === 'en_pause' && <button className="primaire" style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_cours')}>▶ Reprendre</button>}
               {c.statut !== 'termine' && <button className="primaire" style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'termine')}>✔ Marquer terminé</button>}
               {c.statut === 'termine' && <button style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_cours')}>Rouvrir le chantier</button>}
               {c.date_debut && <span className="sous"> début {dateFr(c.date_debut)}</span>}</section>
