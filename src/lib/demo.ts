@@ -4,7 +4,7 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v2'
+const CLE = 'artiko-demo-v3'
 const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
   'materiel_signalements', 'notifications']
@@ -37,10 +37,10 @@ function seed(): Etat {
     t.membres.push({ id, entreprise_id: E, user_id, role, prenom, nom, poste, email: user_id ? (role === 'patron' ? 'patron@demo.artiko.fr' : 'salarie@demo.artiko.fr') : null, actif: true, created_at: now() })
   m(P, 'u-patron', 'patron', 'Jean', 'Dupont', null); m(K, 'u-sal', 'salarie', 'Karim', 'Benali', 'Carreleur')
   m(L, null, 'salarie', 'Lucas', 'Martin', 'Plaquiste'); m(T, null, 'salarie', 'Thomas', 'Leroy', 'Maçon')
-  const c = (id: string, nom: string, type: string, ville: string, email: string, tel: string) =>
-    t.clients.push({ id, entreprise_id: E, nom, type, ville, email, telephone: tel, created_at: now() })
-  c('cl1', 'Mme Lefèvre', 'particulier', 'Ancenis', 'lefevre@exemple.fr', '06 12 34 56 78')
-  c('cl2', 'SCI Les Tilleuls', 'professionnel', 'Nantes', 'contact@tilleuls.fr', '02 40 00 11 22')
+  const c = (id: string, nom: string, type: string, ville: string, email: string, tel: string, plus: Row = {}) =>
+    t.clients.push({ id, entreprise_id: E, nom, type, ville, email, telephone: tel, pays: 'FR', created_at: now(), ...plus })
+  c('cl1', 'Mme Lefèvre', 'particulier', 'Ancenis', 'lefevre@exemple.fr', '06 12 34 56 78', { adresse: '3 rue des Roses', code_postal: '44150' })
+  c('cl2', 'SCI Les Tilleuls', 'professionnel', 'Nantes', 'contact@tilleuls.fr', '02 40 00 11 22', { adresse: '5 avenue Foch', code_postal: '44000', siren: '987654321', siret: '98765432100019', tva_numero: 'FR55987654321' })
   c('cl3', 'M. Garnier', 'particulier', 'Riaillé', 'garnier@exemple.fr', '06 98 76 54 32')
   const ch = (id: string, nom: string, client_id: string, ville: string, statut: string, debut: string) =>
     t.chantiers.push({ id, entreprise_id: E, nom, client_id, ville, statut, date_debut: debut, date_fin: null, adresse: '12 rue des Artisans', description: 'Chantier d\'exemple pour la démonstration.', created_at: now() })
@@ -109,8 +109,8 @@ function verifierSalarie(m: Row, id?: string): string | null {
   return nb >= 500 ? 'Maximum de 500 salariés atteint. Contactez-nous pour une offre sur mesure.' : null
 }
 const DEFAUTS: Record<string, () => Row> = {
-  clients: () => ({ type: 'particulier', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
-  documents: () => ({ nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, numero: null, emis_le: null, statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
+  clients: () => ({ type: 'particulier', pays: 'FR', created_at: now() }), chantiers: () => ({ statut: 'a_planifier', created_at: now() }),
+  documents: () => ({ categorie_operation: 'PS', donnees_facture: null, date_echeance: null, nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, numero: null, emis_le: null, statut: 'brouillon', date_emission: iso(new Date()), created_at: now() }),
   heures_jours: () => ({ statut_jour: 'present', validation: 'dec', pause_minutes: 0, minutes_travaillees: 0, repas: false, created_at: now() }),
   materiel_signalements: () => ({ urgent: false, traite: false, created_at: now() }), notifications: () => ({ lue: false, created_at: now() }),
   membres: () => ({ actif: true, created_at: now() }), document_lignes: () => ({ quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }),
@@ -222,12 +222,22 @@ function rpc(nom: string, a: Row) {
       const an = new Date().getFullYear(); const pref = src.type === 'devis' ? 'DEV' : src.type === 'facture' ? 'FAC' : 'AV'
       const n = etat.t.documents.filter(d => d.entreprise_id === src.entreprise_id && d.type === src.type && d.emis_le).length + 1
       src.numero = `${pref}-${an}-${String(n).padStart(4, '0')}`; src.emis_le = now(); src.statut = 'envoye'; src.date_emission = iso(new Date()); src.annee = an
+      const ent = etat.t.entreprises.find(x => x.id === src.entreprise_id) ?? {}, lg = etat.t.entreprise_legal.find(x => x.entreprise_id === src.entreprise_id) ?? {}
+      const cl = etat.t.clients.find(x => x.id === src.client_id) ?? {}, chan = etat.t.chantiers.find(x => x.id === src.chantier_id)
+      const chiffres = (v: unknown) => String(v ?? '').replace(/\D/g, ''), neuf = (v: unknown) => (chiffres(v).length >= 9 ? chiffres(v).slice(0, 9) : null)
+      src.date_echeance = src.date_echeance ?? iso(new Date(Date.now() + (lg.delai_paiement_jours ?? 30) * 864e5))
+      src.donnees_facture = {
+        vendeur: { nom: ent.nom, siret: ent.siret ?? null, siren: neuf(ent.siret), tva: ent.tva_numero ?? null, adresse: ent.adresse ?? null, code_postal: ent.code_postal ?? null, ville: ent.ville ?? null, pays: 'FR',
+          email: ent.email ?? null, telephone: ent.telephone ?? null, forme_juridique: lg.forme_juridique ?? null, capital_cents: lg.capital_cents ?? null, rcs: lg.rcs ?? null, regime_tva: lg.regime_tva ?? 'reel',
+          option_debits: !!lg.option_debits, iban: lg.iban ?? null, bic: lg.bic ?? null, conditions_paiement: lg.conditions_paiement ?? null, mentions_recouvrement: lg.mentions_recouvrement ?? null },
+        client: { nom: cl.nom, type: cl.type, siren: neuf(cl.siren) ?? neuf(cl.siret), siret: cl.siret ?? null, tva: cl.tva_numero ?? null, adresse: cl.adresse ?? null, code_postal: cl.code_postal ?? null, ville: cl.ville ?? null, pays: cl.pays ?? 'FR', email: cl.email ?? null },
+        livraison: chan?.adresse && (chan.adresse !== cl.adresse || chan.code_postal !== cl.code_postal || chan.ville !== cl.ville) ? { adresse: chan.adresse, code_postal: chan.code_postal ?? null, ville: chan.ville ?? null, pays: 'FR' } : null }
       sauver(); return { data: src.numero, error: null }
     }
     if (nom === 'creer_avoir' && !(src.type === 'facture' && src.emis_le)) return { data: null, error: { message: "Un avoir se crée à partir d'une facture émise" } }
     if (nom === 'devis_vers_facture' && !(src.type === 'devis' && src.emis_le)) return { data: null, error: { message: 'La facture se crée à partir d\'un devis émis' } }
     const nid = uid()
-    etat.t.documents.push({ ...src, id: nid, type: nom === 'creer_avoir' ? 'avoir' : 'facture', numero: null, emis_le: null, statut: 'brouillon', nature: 'standard', document_origine_id: src.id, date_emission: iso(new Date()), created_at: now() })
+    etat.t.documents.push({ ...src, id: nid, type: nom === 'creer_avoir' ? 'avoir' : 'facture', numero: null, emis_le: null, statut: 'brouillon', nature: 'standard', document_origine_id: src.id, date_emission: iso(new Date()), date_echeance: null, donnees_facture: null, hash: null, created_at: now() })
     etat.t.document_lignes.filter(l => l.document_id === src.id).forEach(l => etat.t.document_lignes.push({ ...l, id: uid(), document_id: nid }))
     sauver(); return { data: nid, error: null }
   }

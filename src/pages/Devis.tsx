@@ -4,6 +4,8 @@ import { useSession } from '../lib/session'
 import { dateFr, euros } from '../lib/format'
 import { calcul, libelleDoc, MENTION_TVA_REDUITE, NATURES } from '../lib/documents'
 import DocumentVue from '../components/DocumentVue'
+import { chargerEntree } from '../lib/factureDonnees'
+import { manques } from '../lib/facturx'
 import type { Client, Document, Ligne } from '../lib/types'
 
 const vide: Ligne = { designation: '', quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }
@@ -18,7 +20,7 @@ export default function Devis() {
   const [type, setType] = useState<'devis' | 'facture'>('devis'); const [nature, setNature] = useState('standard')
   const [client, setClient] = useState(''); const [objet, setObjet] = useState(''); const [prestation, setPrestation] = useState('')
   const [retenue, setRetenue] = useState(0); const [autoliq, setAutoliq] = useState(false); const [tvaReduite, setTvaReduite] = useState(false)
-  const [delai, setDelai] = useState(''); const [lignes, setLignes] = useState<Ligne[]>([{ ...vide }])
+  const [categorie, setCategorie] = useState<'PS' | 'LB' | 'LBPS'>('PS'); const [delai, setDelai] = useState(''); const [lignes, setLignes] = useState<Ligne[]>([{ ...vide }])
   const [msg, setMsg] = useState('')
 
   async function charger() {
@@ -38,7 +40,7 @@ export default function Devis() {
     const { data, error } = await supabase.from('documents').insert({
       entreprise_id: entreprise!.id, type, nature: type === 'facture' ? nature : 'standard', client_id: client, objet: objet || null,
       date_prestation: prestation || null, retenue_garantie_pct: retenue, autoliquidation: autoliq,
-      mention_tva_reduite: tvaReduite ? MENTION_TVA_REDUITE : null, delai_execution: delai || null }).select('id').single()
+      mention_tva_reduite: tvaReduite ? MENTION_TVA_REDUITE : null, delai_execution: delai || null, categorie_operation: categorie }).select('id').single()
     if (error) return setMsg(error.message)
     const { error: e2 } = await supabase.from('document_lignes').insert(
       valides.map((l, i) => ({ ...l, tva_taux: autoliq ? 0 : l.tva_taux, document_id: data.id, ordre: i })))
@@ -47,6 +49,14 @@ export default function Devis() {
   }
   async function action(nom: string, args: Record<string, string>) {
     setMsg(''); const { error } = await supabase.rpc(nom, args); if (error) setMsg(error.message); charger()
+  }
+  async function emettre(d: Document) {
+    setMsg('')
+    if (d.type !== 'devis') {
+      const m = manques(await chargerEntree(d))
+      if (m.length && !confirm(`Pour la facture électronique, il manque : ${m.join(', ')}.\n\nUne fois émise, la facture ne peut plus être modifiée (seulement corrigée par un avoir).\nÉmettre quand même ?`)) return
+    }
+    await action('emettre_document', { p_id: d.id })
   }
   async function supprimer(d: Document) {
     if (!confirm('Supprimer ce brouillon ?')) return
@@ -67,6 +77,8 @@ export default function Devis() {
           {Object.entries(NATURES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>}
         <label>Client<select value={client} onChange={e => setClient(e.target.value)}><option value="">Choisir…</option>{clients.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}</select></label>
         <label>Objet<input value={objet} onChange={e => setObjet(e.target.value)} /></label>
+        {type === 'facture' && <label>Catégorie d'opération<select value={categorie} onChange={e => setCategorie(e.target.value as 'PS' | 'LB' | 'LBPS')}>
+          <option value="PS">Prestations de services (travaux)</option><option value="LB">Livraison de biens (vente de matériaux)</option><option value="LBPS">Biens et services</option></select></label>}
         {type === 'facture' && <label>Date de prestation<input type="date" value={prestation} onChange={e => setPrestation(e.target.value)} /></label>}
         {type === 'devis' && <label>Délai d'exécution<input placeholder="ex. 3 semaines" value={delai} onChange={e => setDelai(e.target.value)} /></label>}
         <label>Retenue de garantie (max 5 %)<input type="number" min={0} max={5} step={0.5} value={retenue} onChange={e => setRetenue(Math.min(5, Math.max(0, Number(e.target.value))))} /></label>
@@ -90,7 +102,7 @@ export default function Devis() {
         <div className="sous">{[d.clients?.nom, d.objet, d.emis_le ? dateFr(d.date_emission) : null].filter(Boolean).join(' · ')}</div></div>
       <div className="actions">
         <button onClick={() => setVoir(d)}>Voir / PDF</button>
-        {!d.emis_le && <><button className="primaire" onClick={() => action('emettre_document', { p_id: d.id })}>Émettre</button><button onClick={() => supprimer(d)}>Supprimer</button></>}
+        {!d.emis_le && <><button className="primaire" onClick={() => emettre(d)}>Émettre</button><button onClick={() => supprimer(d)}>Supprimer</button></>}
         {d.emis_le && d.type === 'devis' && <button onClick={() => action('devis_vers_facture', { p_devis: d.id })}>→ Facture</button>}
         {d.emis_le && d.type === 'facture' && <button onClick={() => action('creer_avoir', { p_facture: d.id })}>Créer un avoir</button>}
         {d.emis_le && d.type !== 'avoir' && <select value={d.statut} onChange={e => statut(d.id, e.target.value)}>

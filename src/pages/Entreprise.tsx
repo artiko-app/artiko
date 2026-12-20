@@ -8,7 +8,7 @@ interface Ent { nom: string; siret: string | null; tva_numero: string | null; ad
 export default function Entreprise() {
   const { entreprise } = useSession()
   const [e, setE] = useState<Ent>({ nom: '', siret: '', tva_numero: '', adresse: '', code_postal: '', ville: '', telephone: '', email: '' })
-  const [l, setL] = useState<Partial<Legal>>({ regime_tva: 'reel', zone_decennale: 'France métropolitaine' })
+  const [l, setL] = useState<Partial<Legal>>({ regime_tva: 'reel', zone_decennale: 'France métropolitaine', option_debits: false, delai_paiement_jours: 30 })
   const [msg, setMsg] = useState(''); const [ok, setOk] = useState(false)
 
   useEffect(() => { (async () => {
@@ -41,9 +41,11 @@ export default function Entreprise() {
         <label>SIRET<input value={chaine('siret')} onChange={x => setE({ ...e, siret: x.target.value })} /></label>
         <label>RCS / RM<input placeholder="RCS Nantes 123 456 789" value={l.rcs ?? ''} onChange={x => setL({ ...l, rcs: x.target.value })} /></label>
         <label>N° de TVA intracommunautaire<input value={chaine('tva_numero')} onChange={x => setE({ ...e, tva_numero: x.target.value })} /></label>
+        <label>Délai de paiement (jours)<input type="number" min={0} max={60} value={l.delai_paiement_jours ?? 30} onChange={x => setL({ ...l, delai_paiement_jours: Math.min(60, Math.max(0, Number(x.target.value))) })} /></label>
         <label>Régime de TVA<select value={l.regime_tva} onChange={x => setL({ ...l, regime_tva: x.target.value as 'reel' | 'franchise' })}>
           <option value="reel">Assujetti à la TVA</option><option value="franchise">Franchise en base (micro-entreprise)</option></select></label>
       </div>
+      <label className="coche"><input type="checkbox" checked={!!l.option_debits} onChange={x => setL({ ...l, option_debits: x.target.checked })} /> J'ai opté pour le paiement de la TVA d'après les débits (TVA due dès la facture, pas à l'encaissement) : mention obligatoire sur les factures de prestations de services</label>
       <h2>Coordonnées</h2>
       <div className="grille">
         <label>Adresse<input value={chaine('adresse')} onChange={x => setE({ ...e, adresse: x.target.value })} /></label>

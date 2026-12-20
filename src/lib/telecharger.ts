@@ -11,3 +11,11 @@ export const tsv = (lignes: unknown[][]) => lignes.map(l => l.map(v => String(v 
 export const montant = (cents: number) => (cents / 100).toFixed(2).replace('.', ',')
 export const decimal = (n: number) => n.toFixed(2).replace('.', ',')
 export const aaaammjj = (d: string) => d.slice(0, 10).replaceAll('-', '')
+
+/** Téléchargement d'un fichier binaire (PDF) ou XML sans BOM. */
+export function telechargerBrut(nom: string, octets: Uint8Array | string, mime: string) {
+  const blob = new Blob([octets as BlobPart], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
+}

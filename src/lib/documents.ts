@@ -7,13 +7,15 @@ export const NATURES: Record<string, string> = { standard: 'Standard', acompte: 
 export const TYPES: Record<string, string> = { devis: 'Devis', facture: 'Facture', avoir: 'Avoir' }
 
 export function calcul(lignes: Pick<Ligne, 'quantite' | 'prix_unitaire_cents' | 'tva_taux'>[]) {
+  // TVA calculée par taux sur la somme des bases (règle de la norme EN 16931), identique à la fonction SQL document_totaux
   const parTaux: Record<string, { base: number; tva: number }> = {}
-  let ht = 0, tva = 0
+  let ht = 0
   for (const l of lignes) {
-    const t = Math.round(l.quantite * l.prix_unitaire_cents), v = Math.round(t * l.tva_taux / 100)
-    ht += t; tva += v
-    const k = String(l.tva_taux); const e = (parTaux[k] ??= { base: 0, tva: 0 }); e.base += t; e.tva += v
+    const t = Math.round(l.quantite * l.prix_unitaire_cents)
+    ht += t; (parTaux[String(l.tva_taux)] ??= { base: 0, tva: 0 }).base += t
   }
+  let tva = 0
+  for (const [k, e] of Object.entries(parTaux)) { e.tva = Math.round(e.base * Number(k) / 100); tva += e.tva }
   return { ht, tva, ttc: ht + tva, parTaux }
 }
 export const signe = (type: string) => (type === 'avoir' ? -1 : 1)

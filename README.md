@@ -58,3 +58,10 @@ Le bouton « Continuer avec Google » utilise Supabase Auth. À configurer une f
 
 Chaque fichier ajouté dans `supabase/migrations` est appliqué sur la base Artiko par GitHub Actions (`.github/workflows/migrations.yml`).
 Mise en place unique : créer les trois secrets listés en tête du fichier, puis lancer le workflow à la main avec `0001 0002 0003` pour marquer les migrations déjà appliquées.
+
+## Facture électronique (Factur-X)
+
+- Migration `0004_facturx.sql` : SIREN / n° TVA / pays du client, option TVA sur les débits, catégorie d'opération (LB / PS / LBPS), copie figée des données vendeur-client-livraison à l'émission.
+- Migration `0005_correctif_chantiers_rls.sql` : corrige une boucle infinie dans les règles d'accès des chantiers.
+- `src/lib/facturx.ts` : XML CII (profil EN 16931). `src/lib/facturxPdf.ts` : PDF/A-3 avec le XML incorporé (chargé à la demande).
+- Artiko ne transmet pas encore les factures à l'administration : il faut raccorder une plateforme agréée (PA).
