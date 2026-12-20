@@ -2,6 +2,8 @@ import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import type { Abonnement, Equipe as EquipeT, Membre, Plan } from '../lib/types'
+import { useDialogues } from '../lib/dialogues'
+
 
 /** Pictogramme bleu : 1, 2 ou 3 personnages selon la taille de l'équipe (chef compris). */
 function IconeEquipe({ n }: { n: number }) {
@@ -23,6 +25,7 @@ const LIBELLE: Record<string, string> = { ouvrier: 'Salarié', chef: 'Chef', int
 const ICONE: Record<string, string> = { ouvrier: '👷', chef: '👑', interimaire: '🔄', prestataire: '🛠️' }
 
 export default function Equipe() {
+  const { confirmer, saisir } = useDialogues()
   const { entreprise } = useSession()
   const [membres, setMembres] = useState<Membre[]>([])
   const [equipes, setEquipes] = useState<EquipeT[]>([])
@@ -85,10 +88,11 @@ export default function Equipe() {
     setMsg(error ? error.message : ''); charger()
   }
   async function renommer(e: EquipeT) {
-    const nom = prompt('Nom de l’équipe', e.nom)?.trim()
+    const nom = (await saisir('Nom de l’équipe', e.nom))?.trim()
     if (nom) { await supabase.from('equipes').update({ nom }).eq('id', e.id); charger() }
   }
   async function supprimerEquipe(e: EquipeT) {
+    if (!await confirmer({ titre: `Supprimer « ${e.nom} » ?`, texte: 'Les salariés ne sont pas supprimés : ils passent en attente d’équipe.', bouton: 'Supprimer', danger: true })) return
     await supabase.from('membres').update({ equipe_id: null }).eq('equipe_id', e.id)
     await supabase.from('equipes').delete().eq('id', e.id); charger()
   }
@@ -100,7 +104,7 @@ export default function Equipe() {
     setMsg(error ? error.message : ''); charger()
   }
   async function supprimer(m: Membre) {
-    if (!confirm(`Supprimer définitivement ${m.prenom} ${m.nom} ?\n\nSes heures, absences, signalements et affectations aux chantiers seront effacés. Cette action est irréversible.\n\nPour garder l'historique, annule et choisis plutôt « Quitte l’entreprise ».`)) return
+    if (!await confirmer({ titre: `Supprimer définitivement ${m.prenom} ${m.nom} ?`, texte: 'Ses heures, absences, signalements et affectations aux chantiers seront effacés.', attention: 'Irréversible. Pour garder l’historique, choisis plutôt « Quitte l’entreprise ».', bouton: 'Supprimer', danger: true, double: true })) return
     const { error } = await supabase.from('membres').delete().eq('id', m.id)
     setMsg(error ? error.message : `${m.prenom} ${m.nom} a été supprimé.`); setSel(null); charger()
   }
@@ -161,7 +165,7 @@ export default function Equipe() {
         return <section className="eq-equipe" key={e.id}>
           <header><IconeEquipe n={Math.max(1, mb.length)} /><b>{e.nom}</b><span className="sous">{mb.length}</span>
             <button className="eq-mini" aria-label="Renommer" onClick={() => renommer(e)}>✏️</button>
-            <button className="eq-mini" aria-label="Supprimer l’équipe" onClick={() => supprimerEquipe(e)}>🗑</button></header>
+            <button className="eq-mini" aria-label="Supprimer l’équipe" style={{ color: '#f87171' }} onClick={() => supprimerEquipe(e)}>🗑</button></header>
           <div className="eq-avatars">{mb.map(avatar)}
             <button className="eq-av plus" aria-label={`Ajouter à ${e.nom}`} onClick={() => { setAjoutPour(ajoutPour === e.id ? null : e.id); setSel(null) }}>＋</button></div>
           {ajoutPour === e.id && <div className="eq-ajout">{sansEquipe.length === 0 ? <span className="sous">Tout le monde est déjà dans une équipe.</span>
@@ -199,7 +203,7 @@ export default function Equipe() {
             <button className="primaire" onClick={validerFiche}>✔ Valider{modifie ? '' : ' (rien à changer)'}</button>
             <button onClick={() => setSel(null)}>Annuler</button></div>
         </> : <div className="eq-actions"><button className="primaire" onClick={() => { reactiver(fiche); setSel(null) }}>▶ Réactiver</button></div>}
-        <button className="lien eq-suppr" onClick={() => supprimer(fiche)}>🗑 Supprimer définitivement</button>
+        <button className="danger eq-suppr" onClick={() => supprimer(fiche)}>🗑 Supprimer définitivement</button>
       </div>
     </>}
   </>

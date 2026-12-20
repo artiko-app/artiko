@@ -4,10 +4,13 @@ import { useSession } from '../lib/session'
 import { duree, iso, lundi, minutesEntre } from '../lib/format'
 import { urlImage } from '../lib/photos'
 import type { HeureJour, Membre } from '../lib/types'
+import { useDialogues } from '../lib/dialogues'
+
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi']
 
 export default function Heures() {
+  const { informer } = useDialogues()
   const { membre, estPatron, entreprise } = useSession()
   const [debut, setDebut] = useState(lundi())
   const [lignes, setLignes] = useState<HeureJour[]>([])
@@ -45,7 +48,7 @@ export default function Heures() {
   async function semaineComplete() {
     await supabase.from('notifications').insert({ entreprise_id: entreprise!.id,
       titre: 'Semaine d\'heures complète', corps: `${membre!.prenom} ${membre!.nom} a rempli sa semaine du ${iso(debut)}.` })
-    alert('Semaine envoyée au patron.')
+    await informer('✅ Semaine envoyée au patron.')
   }
 
   return <>

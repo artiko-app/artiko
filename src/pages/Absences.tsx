@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import { dateFr } from '../lib/format'
 import { notifier } from '../lib/push'
+import { useDialogues } from '../lib/dialogues'
+
 
 interface Abs { id: string; membre_id: string; type: 'conge' | 'absence'; moment?: 'jour' | 'matin' | 'apres_midi' | 'heures'; heure_debut?: string | null; heure_fin?: string | null; debut: string; fin: string; motif: string | null; statut: 'demande' | 'accepte' | 'refuse'; membres?: { prenom: string; nom: string } | null }
 const LIB = { demande: 'en attente', accepte: 'accepté', refuse: 'refusé' }
@@ -19,6 +21,7 @@ function quand(a: Abs) {
 const VIDE = { type: 'absence', moment: 'jour', debut: '', fin: '', hd: '08:00', hf: '10:00', motif: '' }
 
 export default function Absences() {
+  const { confirmer } = useDialogues()
   const { membre, estPatron, entreprise } = useSession()
   const [liste, setListe] = useState<Abs[]>([])
   const [f, setF] = useState<typeof VIDE>(VIDE); const [msg, setMsg] = useState('')
@@ -35,7 +38,7 @@ export default function Absences() {
     if (error) setMsg(error.message); else { setF(VIDE); charger(); if (cree) notifier('absence_demande', { absence_id: (cree as { id: string }).id }) }
   }
   async function decider(id: string, statut: 'accepte' | 'refuse') { const { error } = await supabase.from('absences').update({ statut }).eq('id', id); charger(); if (!error) notifier('absence_decision', { absence_id: id }) }
-  async function annuler(id: string) { if (confirm('Annuler cette demande ?')) { await supabase.from('absences').delete().eq('id', id); charger() } }
+  async function annuler(id: string) { if (await confirmer({ titre: 'Annuler cette demande ?', bouton: 'Annuler la demande', danger: true })) { await supabase.from('absences').delete().eq('id', id); charger() } }
 
   const attente = liste.filter(a => a.statut === 'demande').length
   return <>

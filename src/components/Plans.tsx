@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { dateFr } from '../lib/format'
 import { ouvrirDocument } from '../lib/fichiers'
+import { useDialogues } from '../lib/dialogues'
+
 
 interface D { id: string; nom: string; chemin: string; created_at: string }
 const MAX = 25 * 1024 * 1024
 
 /** Plans et documents d'un chantier : le patron les ajoute, les salariés AFFECTÉS au chantier les voient (Ma journée / Mon planning). */
 export default function Plans({ chantierId, entrepriseId }: { chantierId: string; entrepriseId: string }) {
+  const { confirmer } = useDialogues()
   const [liste, setListe] = useState<D[]>([]); const [msg, setMsg] = useState(''); const [occupe, setOccupe] = useState(false)
   const charger = async () => setListe(((await supabase.from('chantier_documents').select('*').eq('chantier_id', chantierId).order('created_at', { ascending: false })).data ?? []) as D[])
   useEffect(() => { charger() }, [chantierId])
@@ -28,7 +31,7 @@ export default function Plans({ chantierId, entrepriseId }: { chantierId: string
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Envoi impossible') } finally { setOccupe(false) }
   }
   async function retirer(d: D) {
-    if (!confirm(`Retirer « ${d.nom} » ? Les salariés ne le verront plus.`)) return
+    if (!await confirmer({ titre: `Retirer « ${d.nom} » ?`, texte: 'Les salariés ne le verront plus.', bouton: 'Retirer', danger: true, double: true })) return
     await supabase.from('chantier_documents').delete().eq('id', d.id); await supabase.storage.from('documents').remove([d.chemin]); charger()
   }
   return <div>
@@ -38,6 +41,6 @@ export default function Plans({ chantierId, entrepriseId }: { chantierId: string
     {msg && <p className="alerte">{msg}</p>}
     {liste.map(d => <div className="ligne" key={d.id}>
       <div><button className="lien" onClick={() => ouvrirDocument(d.chemin)}>📎 {d.nom}</button><div className="sous">ajouté le {dateFr(d.created_at)}</div></div>
-      <button onClick={() => retirer(d)}>Retirer</button></div>)}
+      <button className="danger" onClick={() => retirer(d)}>🗑 Retirer</button></div>)}
   </div>
 }

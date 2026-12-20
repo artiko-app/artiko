@@ -7,11 +7,14 @@ import DocumentVue from '../components/DocumentVue'
 import { chargerEntree } from '../lib/factureDonnees'
 import { manques } from '../lib/facturx'
 import type { Client, Document, Ligne } from '../lib/types'
+import { useDialogues } from '../lib/dialogues'
+
 
 const vide: Ligne = { designation: '', quantite: 1, unite: 'u', prix_unitaire_cents: 0, tva_taux: 10 }
 const STATUTS = ['envoye', 'accepte', 'refuse', 'paye', 'annule']
 
 export default function Devis() {
+  const { confirmer } = useDialogues()
   const { entreprise } = useSession()
   const [docs, setDocs] = useState<Document[]>([])
   const [clients, setClients] = useState<Client[]>([])
@@ -54,16 +57,17 @@ export default function Devis() {
     setMsg('')
     const quoi = d.type === 'devis' ? 'ce devis' : d.type === 'avoir' ? 'cet avoir' : 'cette facture'
     const qui = [d.clients?.nom, d.objet].filter(Boolean).join(' · ')
-    let texte = `Émettre ${quoi}${qui ? ` (${qui})` : ''} ?\n\nIl recevra un numéro et ne pourra plus être modifié.${d.type === 'devis' ? '' : ' Pour le corriger, il faudra créer un avoir.'}`
+    const texte = `${qui ? qui + '\n\n' : ''}Il recevra un numéro et ne pourra plus être modifié.${d.type === 'devis' ? '' : ' Pour le corriger, il faudra créer un avoir.'}`
+    let attention = ''
     if (d.type !== 'devis') {
       const m = manques(await chargerEntree(d))
-      if (m.length) texte += `\n\n⚠️ Pour la facture électronique, il manque : ${m.join(', ')}.`
+      if (m.length) attention = `Pour la facture électronique, il manque : ${m.join(', ')}.`
     }
-    if (!confirm(texte)) return
+    if (!await confirmer({ titre: `Émettre ${quoi} ?`, texte, attention: attention || undefined, bouton: 'Émettre' })) return
     await action('emettre_document', { p_id: d.id })
   }
   async function supprimer(d: Document) {
-    if (!confirm('Supprimer ce brouillon ?')) return
+    if (!await confirmer({ titre: 'Supprimer ce brouillon ?', bouton: 'Supprimer', danger: true, double: true })) return
     const { error } = await supabase.from('documents').delete().eq('id', d.id); if (error) setMsg(error.message); charger()
   }
   async function statut(id: string, s: string) { const { error } = await supabase.from('documents').update({ statut: s }).eq('id', id); if (error) setMsg(error.message); charger() }
@@ -106,7 +110,7 @@ export default function Devis() {
         <div className="sous">{[d.clients?.nom, d.objet, d.emis_le ? dateFr(d.date_emission) : null].filter(Boolean).join(' · ')}</div></div>
       <div className="actions">
         <button onClick={() => setVoir(d)}>Voir / PDF</button>
-        {!d.emis_le && <><button className="primaire" onClick={() => emettre(d)}>Émettre</button><button onClick={() => supprimer(d)}>Supprimer</button></>}
+        {!d.emis_le && <><button className="primaire" onClick={() => emettre(d)}>Émettre</button><button className="danger" onClick={() => supprimer(d)}>🗑 Supprimer</button></>}
         {d.emis_le && d.type === 'devis' && <button onClick={() => action('devis_vers_facture', { p_devis: d.id })}>→ Facture</button>}
         {d.emis_le && d.type === 'facture' && <button onClick={() => action('creer_avoir', { p_facture: d.id })}>Créer un avoir</button>}
         {d.emis_le && d.type !== 'avoir' && <select value={d.statut} onChange={e => statut(d.id, e.target.value)}>
