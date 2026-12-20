@@ -4,7 +4,7 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v5'
+const CLE = 'artiko-demo-v6'
 const TABLES = ['plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
   'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement']
@@ -38,6 +38,7 @@ function seed(): Etat {
     t.membres.push({ id, entreprise_id: E, user_id, role, prenom, nom, poste, email: user_id ? (role === 'patron' ? 'patron@demo.artiko.fr' : 'salarie@demo.artiko.fr') : null, actif: true, created_at: now() })
   m(P, 'u-patron', 'patron', 'Jean', 'Dupont', null); m(K, 'u-sal', 'salarie', 'Karim', 'Benali', 'Carreleur')
   m(L, null, 'salarie', 'Lucas', 'Martin', 'Plaquiste'); m(T, null, 'salarie', 'Thomas', 'Leroy', 'Maçon')
+  Object.assign(t.membres.find(x => x.id === K)!, { fonction: 'chef', chef_id: null }); Object.assign(t.membres.find(x => x.id === L)!, { fonction: 'ouvrier', chef_id: K }); Object.assign(t.membres.find(x => x.id === T)!, { fonction: 'ouvrier', chef_id: null })
   const c = (id: string, nom: string, type: string, ville: string, email: string, tel: string, plus: Row = {}) =>
     t.clients.push({ id, entreprise_id: E, nom, type, ville, email, telephone: tel, pays: 'FR', created_at: now(), ...plus })
   c('cl1', 'Mme Lefèvre', 'particulier', 'Ancenis', 'lefevre@exemple.fr', '06 12 34 56 78', { adresse: '3 rue des Roses', code_postal: '44150' })
@@ -206,7 +207,7 @@ function rpc(nom: string, a: Row) {
   }
   if (nom === 'inviter_salarie') {
     if (!patron(a.p_entreprise)) return { data: null, error: { message: 'Réservé au patron' } }
-    const m = { id: uid(), entreprise_id: a.p_entreprise, user_id: null, role: 'salarie', prenom: a.p_prenom, nom: a.p_nom, poste: a.p_poste, email: null, actif: true, created_at: now() }
+    const m = { id: uid(), entreprise_id: a.p_entreprise, user_id: null, role: 'salarie', fonction: 'ouvrier', chef_id: null, prenom: a.p_prenom, nom: a.p_nom, poste: a.p_poste, email: null, actif: true, created_at: now() }
     const e = verifierSalarie(m); if (e) return { data: null, error: { message: e } }
     etat.t.membres.push(m); palier(m.entreprise_id)
     const code = Array.from({ length: 10 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('')

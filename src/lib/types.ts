@@ -1,6 +1,6 @@
 export type Role = 'patron' | 'salarie'
 export interface Plan { code: string; nom: string; min_salaries: number; max_salaries: number; prix_mensuel_cents: number; prix_annuel_cents: number; ordre: number }
-export interface Membre { id: string; entreprise_id: string; user_id: string | null; role: Role; prenom: string; nom: string; email: string | null; poste: string | null; actif: boolean }
+export interface Membre { fonction?: 'ouvrier' | 'chef' | 'interimaire'; chef_id?: string | null; id: string; entreprise_id: string; user_id: string | null; role: Role; prenom: string; nom: string; email: string | null; poste: string | null; actif: boolean }
 export interface Entreprise { id: string; nom: string }
 export interface Client { id: string; nom: string; type: string; email: string | null; telephone: string | null; adresse: string | null; code_postal: string | null; ville: string | null; siret: string | null; siren: string | null; tva_numero: string | null; pays: string }
 export interface Chantier { id: string; nom: string; statut: string; ville: string | null; client_id: string | null; date_debut: string | null; date_fin: string | null; clients?: { nom: string } | null }

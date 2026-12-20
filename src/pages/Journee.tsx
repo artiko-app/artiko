@@ -21,6 +21,8 @@ export default function Journee() {
   const [docs, setDocs] = useState<Doc[]>([])
   const [charge, setCharge] = useState(false)
   const [msg, setMsg] = useState('')
+  const [collegues, setCollegues] = useState<{ id: string; prenom: string; nom: string; fonction?: string; chef_id?: string | null }[]>([])
+  useEffect(() => { supabase.from('membres').select('id, prenom, nom, fonction, chef_id').eq('actif', true).then(({ data }) => setCollegues((data ?? []) as typeof collegues)) }, [])
   const [note, setNote] = useState(''); const [noteOk, setNoteOk] = useState(false)
 
   async function charger() {
@@ -44,6 +46,11 @@ export default function Journee() {
   return <>
     <h1>Bonjour {membre!.prenom}</h1>
     <p className="sous">{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+
+    {membre!.fonction === 'chef' && <div className="bloc equipe-bloc"><b>Mon équipe</b>
+      <div className="equipe-puces">{collegues.filter(c => c.chef_id === membre!.id).map(c => <span key={c.id} className="pastille">{c.prenom} {c.nom} · {c.fonction === 'interimaire' ? 'intérimaire' : 'salarié'}</span>)}
+        {collegues.filter(c => c.chef_id === membre!.id).length === 0 && <span className="sous">Personne pour l'instant.</span>}</div></div>}
+    {membre!.fonction !== 'chef' && membre!.chef_id && (() => { const ch = collegues.find(c => c.id === membre!.chef_id); return ch ? <p className="sous">Ton chef d'équipe : <b>{ch.prenom} {ch.nom}</b></p> : null })()}
 
     <h2>{tries.length > 1 ? 'Mes chantiers' : 'Mon chantier'}</h2>
     {charge && tries.length === 0 && <div className="bloc"><p>Ton patron ne t'a pas encore affecté à un chantier.</p><p className="sous">Dès qu'il le fait, il apparaît ici avec l'adresse et les plans.</p></div>}
