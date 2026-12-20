@@ -20,6 +20,9 @@ export default function Onboarding() {
     })
   }, [])
 
+  // Sur un téléphone de salarié (appli installée, ou lien d'invitation reçu), on ne propose jamais de créer une entreprise.
+  const [salarieSeul] = useState(() => { try { return localStorage.getItem('artiko-appareil') === 'salarie' || !!localStorage.getItem('artiko-code-invitation') || window.matchMedia?.('(display-mode: standalone)').matches } catch { return false } })
+
   async function creer(e: FormEvent) {
     e.preventDefault()
     const { error } = await supabase.rpc('creer_entreprise', { p_nom: ent, p_prenom: prenom, p_nom_patron: nom })
@@ -32,6 +35,12 @@ export default function Onboarding() {
   }
 
   if (auto) return <div className="centre"><div className="carte"><h1>Bienvenue sur Artiko</h1><p className="sous">On prépare ton espace…</p></div></div>
+  if (salarieSeul) return <div className="centre"><div className="carte">
+    <h1>Artiko</h1>
+    <p className="alerte">{msg || 'Ce compte n’est rattaché à aucune entreprise.'}</p>
+    <p className="sous">Un compte salarié se crée uniquement avec l’invitation de ton patron. Demande-lui de t’envoyer un nouveau lien, puis ouvre-le.</p>
+    <button className="primaire" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
+  </div></div>
   return (
     <div className="centre"><div className="carte">
       <h1>Bienvenue sur Artiko</h1>

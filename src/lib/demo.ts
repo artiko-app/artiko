@@ -203,6 +203,7 @@ class Requete implements PromiseLike<any> {
 }
 
 function rpc(nom: string, a: Row) {
+  if (nom === 'verifier_invitation') return { data: { valide: true, prenom: 'Julien', entreprise: 'Dupont Rénovation' }, error: null }
   const u = etat.users.find(x => x.id === etat.session); if (!u) return { data: null, error: { message: 'Non connecté' } }
   if (nom === 'abonnement_actif') return { data: true, error: null }
   if (nom === 'creer_entreprise') {
