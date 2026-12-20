@@ -216,3 +216,22 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
 .acc-tuiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 16px }
 .acc-tuiles a { display: flex; flex-direction: column; gap: 8px; padding: 18px 14px; border-radius: 18px; background: linear-gradient(160deg, #15233f, #0f1115); border: 1px solid #22305a; color: #fff; text-decoration: none; font-weight: 600 }
 .acc-tuiles a span { font-size: 28px }
+
+/* Planning salarié : onglets + une ligne par chantier */
+.plan-onglets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: #101218; border: 1px solid var(--bord); border-radius: 16px; margin-bottom: 16px }
+.plan-onglets button { border: 0; background: none; padding: 11px 4px; border-radius: 12px; color: #9aa3b2; font-weight: 600; font-size: 15px; display: flex; gap: 6px; justify-content: center; align-items: center }
+.plan-onglets button.actif { background: linear-gradient(180deg, #2f6fe8, #1d4ed8); color: #fff }
+.plan-onglets i { font-style: normal; font-size: 12px; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #ffffff1f }
+.plan-liste { display: flex; flex-direction: column; gap: 8px }
+.plan-vide { text-align: center; padding: 30px 0 }
+.plan-ligne { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; overflow: hidden }
+.plan-ligne.ouvert { border-color: #27428a }
+.plan-tete { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; background: none; border: 0; text-align: left; color: #fff }
+.plan-point { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #3b82f6; box-shadow: 0 0 0 4px #3b82f633 }
+.plan-ligne.venir .plan-point { background: #fbbf24; box-shadow: 0 0 0 4px #fbbf2430 } .plan-ligne.finis .plan-point { background: #6b7280; box-shadow: none }
+.plan-nom { flex: 1; min-width: 0; display: flex; flex-direction: column } .plan-nom b { font-size: 16px; line-height: 1.2 }
+.plan-nom small { color: #8b93a1; font-size: 13px }
+.plan-date { font-size: 13px; color: #cbd5e1; white-space: nowrap; padding: 4px 10px; border-radius: 99px; background: #1a1d25 } .plan-date.auj { background: #16a34a; color: #fff; font-weight: 700 }
+.plan-fleche { color: #6b7280; font-size: 22px; transition: transform .15s } .plan-ligne.ouvert .plan-fleche { transform: rotate(90deg) }
+.plan-detail { padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 12px }
+.plan-jours { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px } .plan-jours span { font-size: 13px; padding: 5px 10px; border-radius: 10px; background: #14233f; color: #bcd2ff } .plan-jours span.auj { background: #16a34a; color: #fff }
