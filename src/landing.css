@@ -40,3 +40,18 @@
 .app .bascule button.on { background:#25272d; color:#fff; }
 .app .palier { display:flex; justify-content:space-between; align-items:center; background:var(--carte); border:2px solid var(--bord); border-radius:12px; padding:16px 20px; margin-bottom:8px; }
 .app .palier.actuel { border-color:var(--bleu); } .app .palier b { font-size:24px; color:#fff; } .app .palier small { color:var(--doux); } .app .palier .choisir { display:none; }
+
+/* Accueil : visuels (vraies photos si présentes dans /photos, sinon captures de l'appli) */
+.lp-hero { position:relative; overflow:hidden; display:grid; grid-template-columns:1.05fr 1fr; gap:40px; align-items:center; padding-bottom:56px; }
+.lp-hero-fond { position:absolute; inset:0; z-index:0; } .lp-hero-fond img { width:100%; height:100%; object-fit:cover; opacity:.28; }
+.lp-hero-fond:has(img)::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#0a0a0b 25%,#0a0a0b99 70%,#0a0a0b55); }
+.lp-hero-texte, .lp-appareils { position:relative; z-index:1; }
+.lp-appareils { position:relative; padding-bottom:30px; }
+.lp-ecran { width:100%; border-radius:14px; border:1px solid #2a2d35; box-shadow:0 30px 80px #000c, 0 0 60px #3b82f622; display:block; }
+.lp-tel { position:absolute; width:31%; right:-2%; bottom:-8px; border-radius:22px; border:5px solid #1b1d22; box-shadow:0 20px 50px #000d; background:#0a0a0b; }
+.lp-duo-grille { display:grid; grid-template-columns:1.3fr 1fr; gap:24px; margin-top:32px; align-items:stretch; }
+.lp-duo figure { margin:0; background:#111114; border:1px solid #23262d; border-radius:18px; overflow:hidden; display:flex; flex-direction:column; }
+.lp-duo figure > img { width:100%; height:320px; object-fit:cover; object-position:top; display:block; background:#0d0e11; }
+.lp-duo figure > img.lp-vertical.lp-capture { object-fit:contain; object-position:center; padding:14px 0 0; }
+.lp-duo figcaption { padding:20px 22px 24px; } .lp-duo figcaption p { margin:0; color:#a3aab6; }
+@media (max-width:900px) { .lp-hero { grid-template-columns:1fr; padding-top:56px; } .lp-duo-grille { grid-template-columns:1fr; } .lp-tel { width:34%; } }

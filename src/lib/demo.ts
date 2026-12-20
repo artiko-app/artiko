@@ -164,7 +164,7 @@ class Requete implements PromiseLike<any> {
     if (this.op === 'insert' || this.op === 'upsert') {
       const sortie: Row[] = []
       for (const brut of Array.isArray(this.payload) ? this.payload : [this.payload]) {
-        let ligne: Row = { ...(DEFAUTS[this.table]?.() ?? {}), id: uid(), ...brut }
+        let ligne: Row = { ...(DEFAUTS[this.table]?.() ?? {}), id: uid(), created_at: new Date().toISOString(), ...brut }
         const ex = this.op === 'upsert' ? tab.find(x => this.conflit.every(c => x[c] === ligne[c])) : undefined
         if (!ecritureOk(this.table, ligne)) return this.fin([], { message: 'Accès refusé' })
         if (this.table === 'heures_jours' && !patron(ligne.entreprise_id)) ligne.validation = 'dec'
@@ -172,6 +172,8 @@ class Requete implements PromiseLike<any> {
         if (ex) { if (this.table === 'heures_jours' && !patron(ex.entreprise_id)) { if (ex.validation === 'fait') return this.fin([], { message: 'Journée déjà validée par le patron' }); ligne.validation = ex.validation }
           Object.assign(ex, { ...ligne, id: ex.id }); sortie.push(ex) } else { tab.push(ligne); sortie.push(ligne) }
         if (this.table === 'materiel_signalements') etat.t.notifications.push({ id: uid(), entreprise_id: ligne.entreprise_id, titre: ligne.urgent ? 'Matériel manquant (urgent)' : 'Matériel manquant', corps: ligne.description, lue: false, created_at: now() })
+        if (this.table === 'chantier_avancement') { const m = etat.t.membres.find(x => x.id === ligne.membre_id); const c = etat.t.chantiers.find(x => x.id === ligne.chantier_id)
+          etat.t.notifications.push({ id: uid(), entreprise_id: ligne.entreprise_id, titre: 'Avancement : ' + (c?.nom ?? ''), corps: `${m?.prenom ?? ''} ${m?.nom ?? ''} : ${ligne.pourcentage} %${ligne.commentaire ? ' — ' + ligne.commentaire : ''}`, lue: false, created_at: new Date().toISOString() }) }
         if (this.table === 'membres') palier(ligne.entreprise_id)
       }
       sauver(); return this.fin(sortie)

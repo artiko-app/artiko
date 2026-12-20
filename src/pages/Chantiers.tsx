@@ -64,7 +64,7 @@ export default function Chantiers() {
         </select>
       </div>
       <Avancement chantierId={c.id} entrepriseId={entreprise!.id} />
-      <div className="sous">Équipe du chantier : clique sur un nom pour l'affecter ou le retirer. Seuls les salariés affectés voient le chantier et ses plans.</div>
+      <div className="sous">Équipe : clique sur un nom pour l'affecter ou le retirer (seuls les affectés voient le chantier).</div>
       <div className="puces">{equipe.length === 0 && <span className="sous">Ajoutez des salariés dans « Équipe » pour les affecter.</span>}
         {equipe.map(m => <button key={m.id} className={'puce' + (affectes[c.id]?.includes(m.id) ? ' on' : '')} onClick={() => basculer(c.id, m.id)}>
           {m.prenom} {m.nom}</button>)}
