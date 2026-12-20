@@ -7,10 +7,12 @@ import type { Plan } from '../lib/types'
 import '../landing.css'
 
 /** Affiche une vraie photo si elle existe dans /photos, sinon une capture de l'appli. */
+const U = 'https://images.unsplash.com/'
+
 function Visuel({ photo, capture, alt, classe }: { photo: string; capture: string; alt: string; classe?: string }) {
   const [ok, setOk] = useState(true)
   return ok
-    ? <img className={'lp-photo ' + (classe ?? '')} src={`${import.meta.env.BASE_URL}photos/${photo}`} alt={alt} loading="lazy" onError={() => setOk(false)} />
+    ? <img className={'lp-photo ' + (classe ?? '')} src={photo.startsWith('http') ? photo : `${import.meta.env.BASE_URL}photos/${photo}`} alt={alt} loading="lazy" onError={() => setOk(false)} />
     : <img className={'lp-capture ' + (classe ?? '')} src={`${import.meta.env.BASE_URL}captures/${capture}`} alt={alt} loading="lazy" />
 }
 
@@ -38,7 +40,7 @@ const FAQ = [
 
 function HeroPhoto() {
   const [ok, setOk] = useState(true)
-  return ok ? <img src={`${import.meta.env.BASE_URL}photos/chantier-hero.jpg`} alt="" onError={() => setOk(false)} /> : null
+  return ok ? <img src={`${U}photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=1800&q=70`} alt="" onError={() => setOk(false)} /> : null
 }
 
 export default function Landing() {
@@ -78,11 +80,11 @@ export default function Landing() {
         <h2>Tu prépares. Ils exécutent.</h2>
         <div className="lp-duo-grille">
           <figure>
-            <Visuel photo="patron-ordinateur.jpg" capture="patron-chantiers.png" alt="Un chef d'entreprise gère ses chantiers sur son ordinateur" />
+            <Visuel photo={`${U}photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=70`} capture="patron-chantiers.png" alt="Un chef d'entreprise gère ses chantiers sur son ordinateur" />
             <figcaption><h3>Toi, au bureau</h3><p>Tu crées le chantier, tu choisis l'équipe, tu déposes les plans et tu suis l'avancement en temps réel.</p></figcaption>
           </figure>
           <figure>
-            <Visuel photo="equipe-chantier.jpg" capture="salarie-accueil.png" alt="Une équipe sur un chantier de construction" classe="lp-vertical" />
+            <Visuel photo={`${U}photo-1694521787162-5373b598945c?auto=format&fit=crop&w=1200&q=70`} capture="salarie-accueil.png" alt="Une équipe sur un chantier de construction" classe="lp-vertical" />
             <figcaption><h3>Eux, sur le chantier</h3><p>Ils ouvrent l'appli sur leur téléphone : adresse, itinéraire, plans à télécharger. Ils indiquent où ils en sont et envoient des photos.</p></figcaption>
           </figure>
         </div>
