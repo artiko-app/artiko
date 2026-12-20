@@ -52,3 +52,9 @@ Le bouton « Continuer avec Google » utilise Supabase Auth. À configurer une f
    URI de redirection autorisée : `https://<ref-projet>.supabase.co/auth/v1/callback`.
 2. Supabase > Authentication > Sign In / Providers > Google : activer, coller l'ID client et le secret client.
 3. Supabase > Authentication > URL Configuration : Site URL = adresse du site.
+
+
+## Migrations automatiques
+
+Chaque fichier ajouté dans `supabase/migrations` est appliqué sur la base Artiko par GitHub Actions (`.github/workflows/migrations.yml`).
+Mise en place unique : créer les trois secrets listés en tête du fichier, puis lancer le workflow à la main avec `0001 0002 0003` pour marquer les migrations déjà appliquées.

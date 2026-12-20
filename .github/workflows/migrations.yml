@@ -1,0 +1,44 @@
+# Applique automatiquement les nouveaux fichiers de supabase/migrations sur la base d'Artiko.
+# Secrets à créer dans GitHub (Settings > Secrets and variables > Actions) :
+#   SUPABASE_ACCESS_TOKEN  jeton d'accès du compte Supabase d'Artiko
+#   SUPABASE_DB_PASSWORD   mot de passe de la base du projet Artiko
+#   SUPABASE_PROJECT_REF   mnscnrojoctvivoqpecc
+name: Migrations Supabase
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/migrations/**']
+  workflow_dispatch:
+    inputs:
+      deja_appliquees:
+        description: "Marquer des migrations comme déjà appliquées à la main (ex : 0001 0002 0003). Laisser vide pour appliquer les nouvelles."
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrations-supabase
+  cancel-in-progress: false
+
+jobs:
+  migrer:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Relier au projet Artiko
+        run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --password "$SUPABASE_DB_PASSWORD"
+      - name: Marquer comme déjà appliquées
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deja_appliquees != '' }}
+        run: supabase migration repair --status applied ${{ inputs.deja_appliquees }} --password "$SUPABASE_DB_PASSWORD"
+      - name: Appliquer les nouvelles migrations
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.deja_appliquees != '') }}
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
