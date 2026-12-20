@@ -22,7 +22,7 @@ export default function Equipe() {
   useEffect(() => { charger() }, [])
 
   const lien = window.location.origin
-  const messageInstall = (c?: string) => `Bonjour, voici Artiko, notre appli pour les chantiers (chantier, plans, planning, photos, congés).\n\n1) Ouvre ce lien sur ton téléphone : ${lien}\n${c ? `2) Crée ton compte, choisis « J'ai un code d'invitation » et entre ce code : ${c}\n3)` : '2)'} Installe l'appli sur ton écran d'accueil : iPhone (Safari) → bouton Partager → « Sur l'écran d'accueil » ; Android (Chrome) → menu ⋮ → « Installer l'application ».`
+  const messageInstall = (c?: string) => `Bonjour, voici Artiko, notre appli pour les chantiers (chantier, plans, planning, photos, congés).\n\n1) Ouvre ce lien sur ton téléphone et crée ton compte : ${c ? `${lien}/rejoindre?code=${c}` : lien}\n${c ? `(Code d'invitation si besoin : ${c})\n2)` : '2)'} Installe l'appli sur ton écran d'accueil : iPhone (Safari) → bouton Partager → « Sur l'écran d'accueil » ; Android (Chrome) → menu ⋮ → « Installer l'application ».`
   const [copie, setCopie] = useState(false); const [coord, setCoord] = useState({ telephone: '', email: '' })
   const international = (t: string) => { const n = t.replace(/[^\d+]/g, ''); return n.startsWith('+') ? n.slice(1) : n.startsWith('00') ? n.slice(2) : n.startsWith('0') ? '33' + n.slice(1) : n }
   const liens = (c: string, tel?: string | null, mail?: string | null) => <>

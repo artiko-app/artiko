@@ -22,12 +22,20 @@ import Journee from './pages/Journee'
 import Absences from './pages/Absences'
 import InstallerAppli from './components/InstallerAppli'
 
+// Lien d'invitation reçu par mail (/rejoindre?code=…) : on garde le code, même après la connexion Google.
+try {
+  if (window.location.pathname.startsWith('/rejoindre')) {
+    const c = new URLSearchParams(window.location.search).get('code')
+    if (c) localStorage.setItem('artiko-code-invitation', c.trim().toLowerCase())
+  }
+} catch { /* stockage indisponible : le salarié pourra taper son code */ }
+
 export default function App() {
   const { session, chargement, membre, entreprise, estPatron } = useSession()
   const [actif, setActif] = useState(true)
   const navigate = useNavigate()
   // à chaque connexion / déconnexion on repart de l'accueil
-  useEffect(() => { navigate('/', { replace: true }) }, [session?.user?.id])
+  useEffect(() => { if (!session && window.location.pathname.startsWith('/rejoindre')) return; navigate('/', { replace: true }) }, [session?.user?.id])
   useEffect(() => {
     if (!entreprise) return
     supabase.rpc('abonnement_actif', { p_entreprise: entreprise.id }).then(({ data }) => setActif(data !== false))
@@ -45,6 +53,7 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/connexion" element={<Auth mode="connexion" />} />
       <Route path="/inscription" element={<Auth mode="inscription" />} />
+      <Route path="/rejoindre" element={<Auth mode="inscription" salarie />} />
       <Route path="/mentions-legales" element={<Mentions />} />
       <Route path="/confidentialite" element={<Confidentialite />} />
       <Route path="/cgv" element={<Cgv />} />

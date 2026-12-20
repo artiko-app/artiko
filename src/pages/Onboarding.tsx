@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 
@@ -7,6 +7,18 @@ export default function Onboarding() {
   const [choix, setChoix] = useState<'patron' | 'salarie' | null>(null)
   const [ent, setEnt] = useState(''); const [prenom, setPrenom] = useState(''); const [nom, setNom] = useState('')
   const [code, setCode] = useState(''); const [msg, setMsg] = useState('')
+
+  // Salarié arrivé par le lien du mail : il rejoint son entreprise tout de suite, sans rien choisir.
+  const [auto, setAuto] = useState(() => { try { return !!localStorage.getItem('artiko-code-invitation') } catch { return false } })
+  useEffect(() => {
+    let c: string | null = null
+    try { c = localStorage.getItem('artiko-code-invitation') } catch { /* rien */ }
+    if (!c) return
+    supabase.rpc('rejoindre_entreprise', { p_code: c }).then(({ error }) => {
+      try { localStorage.removeItem('artiko-code-invitation') } catch { /* rien */ }
+      if (error) { setAuto(false); setChoix('salarie'); setCode(c!); setMsg(error.message) } else recharger()
+    })
+  }, [])
 
   async function creer(e: FormEvent) {
     e.preventDefault()
@@ -19,6 +31,7 @@ export default function Onboarding() {
     if (error) setMsg(error.message); else recharger()
   }
 
+  if (auto) return <div className="centre"><div className="carte"><h1>Bienvenue sur Artiko</h1><p className="sous">On prépare ton espace…</p></div></div>
   return (
     <div className="centre"><div className="carte">
       <h1>Bienvenue sur Artiko</h1>
