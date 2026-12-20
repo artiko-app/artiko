@@ -85,3 +85,6 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
 .photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bord) }
 .bouton-fichier { display: inline-block; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--bord); cursor: pointer; background: #17181c; color: var(--texte) }
 .statut-abs { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--bord) }
+.bandeau-install { background:#12203d; border:1px solid #1d3a73; color:#dbe7ff; border-radius:10px; padding:10px 14px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+.bandeau-install > div { flex:1 1 240px }
+.bandeau-install .sous { flex-basis:100%; margin:0; color:#b8cdf5 }

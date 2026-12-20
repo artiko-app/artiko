@@ -18,3 +18,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </Routeur>
   </React.StrictMode>
 )
+
+// Rend l'appli installable sur téléphone (le fichier ne met rien en cache).
+if ('serviceWorker' in navigator && !modeDemo && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js').catch(() => {})

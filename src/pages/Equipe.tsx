@@ -19,6 +19,11 @@ export default function Equipe() {
   }
   useEffect(() => { charger() }, [])
 
+  const lien = window.location.origin
+  const messageInstall = (c?: string) => `Bonjour, voici Artiko, notre appli pour les chantiers (pointage, planning, photos, congés).\n\n1) Ouvre ce lien sur ton téléphone : ${lien}\n${c ? `2) Crée ton compte, choisis « J'ai un code d'invitation » et entre ce code : ${c}\n3)` : '2)'} Installe l'appli sur ton écran d'accueil : iPhone (Safari) → bouton Partager → « Sur l'écran d'accueil » ; Android (Chrome) → menu ⋮ → « Installer l'application ».`
+  const [copie, setCopie] = useState(false)
+  async function copier(c?: string) { try { await navigator.clipboard.writeText(messageInstall(c)); setCopie(true); setTimeout(() => setCopie(false), 3000) } catch { setMsg('Copie impossible : sélectionne le texte et copie-le à la main.') } }
+
   const salaries = membres.filter(m => m.role === 'salarie' && m.actif)
 
   async function inviter(e: FormEvent) {
@@ -42,7 +47,12 @@ export default function Equipe() {
       <button className="primaire">Inviter</button>
     </form>
     {msg && <p className="alerte">{msg}</p>}
-    {code && <p className="ok">Code d'invitation à transmettre au salarié (valable 7 jours) : <b>{code}</b></p>}
+    {code && <div className="bloc"><p className="ok">Code d'invitation à transmettre au salarié (valable 7 jours) : <b>{code}</b></p>
+      <p className="sous" style={{ whiteSpace: 'pre-line' }}>{messageInstall(code)}</p>
+      <button className="primaire" onClick={() => copier(code)}>{copie ? 'Copié ✓' : 'Copier le message'}</button>{' '}
+      <a href={`sms:?&body=${encodeURIComponent(messageInstall(code))}`}><button>Envoyer par SMS</button></a>{' '}
+      <a href={`https://wa.me/?text=${encodeURIComponent(messageInstall(code))}`} target="_blank" rel="noreferrer"><button>WhatsApp</button></a></div>}
+    {salaries.length > 0 && <p className="sous">Les salariés déjà inscrits n'ont qu'à installer l'appli : <button className="lien" onClick={() => copier()}>{copie ? 'Message copié ✓' : 'copier le message d\'installation'}</button>.</p>}
     {membres.filter(m => m.actif).map(m => <div className="ligne" key={m.id}>
       <div><b>{m.prenom} {m.nom}</b> <span className="pastille">{m.role}</span>
         <div className="sous">{[m.poste, m.user_id ? m.email : 'invitation en attente'].filter(Boolean).join(' · ')}</div></div>

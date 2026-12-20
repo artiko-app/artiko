@@ -20,6 +20,7 @@ import { Cgv, Confidentialite, Mentions } from './pages/Legal'
 import { useEffect, useState } from 'react'
 import Journee from './pages/Journee'
 import Absences from './pages/Absences'
+import InstallerAppli from './components/InstallerAppli'
 
 export default function App() {
   const { session, chargement, membre, entreprise, estPatron } = useSession()
@@ -67,6 +68,7 @@ export default function App() {
         <button className="lien" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </aside>
       <main>
+        {!estPatron && <InstallerAppli />}
         <Routes>
           {estPatron ? <>
             <Route path="/" element={<Dashboard />} />
