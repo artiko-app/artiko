@@ -41,6 +41,8 @@ export default function App() {
   const [actif, setActif] = useState(true)
   const navigate = useNavigate()
   const lieu = useLocation()
+  const [menu, setMenu] = useState(false)
+  useEffect(() => { setMenu(false) }, [lieu.pathname])
   // à chaque connexion / déconnexion on repart de l'accueil
   useEffect(() => { if (!session && /^\/(rejoindre|installer)/.test(window.location.pathname)) return; navigate('/', { replace: true }) }, [session?.user?.id])
   useEffect(() => {
@@ -102,13 +104,23 @@ export default function App() {
         <b>Artiko</b><span>{entreprise.nom}</span>
         <MenuProfil membre={membre} entreprise={entreprise.nom} chef={chef} />
       </header>}
-      <aside>
+      {estPatron && <header className="haut-patron">
+        <button className="burger" aria-label="Ouvrir le menu" onClick={() => setMenu(true)}>☰</button>
+        <b>Artiko</b><span>{entreprise.nom}</span>
+      </header>}
+      {estPatron && menu && <div className="voile" onClick={() => setMenu(false)} />}
+      <aside className={menu ? 'ouvert' : ''}>
+        {estPatron && <button className="fermer" aria-label="Fermer le menu" onClick={() => setMenu(false)}>✕</button>}
         <div className="logo">Artiko</div>
         <div className="ent">{entreprise.nom}</div>
-        <nav>{liens.map(([to, nom]) => <NavLink key={to} to={to} end={to === '/'}>{nom}</NavLink>)}</nav>
+        <nav>{liens.map(([to, nom]) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMenu(false)}>{nom}</NavLink>)}</nav>
         <div className="pied-legal"><NavLink to="/cgv">CGV</NavLink> · <NavLink to="/confidentialite">Confidentialité</NavLink> · <NavLink to="/mentions-legales">Mentions</NavLink></div>
         <button className="lien" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
       </aside>
+      {estPatron && <nav className="onglets-patron" aria-label="Raccourcis">
+        {([['/', '🏠', 'Accueil'], ['/chantiers', '🏗️', 'Chantiers'], ['/devis', '🧾', 'Devis'], ['/equipe', '👥', 'Équipe']] as const).map(([to, ic, nom]) => <NavLink key={to} to={to} end={to === '/'}><span>{ic}</span>{nom}</NavLink>)}
+        <button onClick={() => setMenu(true)}><span>☰</span>Menu</button>
+      </nav>}
       <main>
         {!estPatron && <InstallerAppli />}
         <ActiverNotifications />

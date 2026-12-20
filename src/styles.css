@@ -40,7 +40,7 @@ table { width:100%; background:var(--carte); border-collapse:collapse; border-ra
 .separateur { display:flex; align-items:center; gap:10px; color:var(--doux); font-size:13px; } .separateur::before, .separateur::after { content:''; flex:1; height:1px; background:var(--bord); }
 button.google { display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; color:#1f1f1f; border-color:#fff; font-weight:600; }
 button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; } button.google svg { width:18px; height:18px; }
-@media (max-width:760px) { .app { grid-template-columns:1fr; } aside { flex-direction:row; flex-wrap:wrap; border-right:none; border-bottom:1px solid var(--bord); } aside nav { flex-direction:row; flex-wrap:wrap; } main { padding:14px; } }
+@media (max-width:760px) { .app { grid-template-columns:1fr; } main { padding:14px; } }
 
 /* ── Documents (devis / factures) ── */
 .coche{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
@@ -253,4 +253,24 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
   .table-heures td[data-label="Total"]::before { display: none }
   .table-heures td[data-label="Statut"] { grid-column: 1 / -1; color: #9aa3b2; font-size: 14px } .table-heures td[data-label="Statut"]:empty { display: none }
   .table-heures td[data-label="Statut"]::before { display: inline; margin: 0 6px 0 0 }
+}
+
+/* Espace patron sur téléphone : barre du haut, tiroir de menu, barre d'onglets en bas */
+.haut-patron, .onglets-patron, .voile, aside .fermer { display: none }
+@media (max-width: 760px) {
+  .app:not(.app-salarie) { display: block; padding-bottom: 82px }
+  .haut-patron { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 30; padding: 10px 14px; background: #0b0c0f; border-bottom: 1px solid var(--bord) }
+  .haut-patron b { color: var(--bleu); font-size: 20px } .haut-patron span { color: var(--doux); font-size: 14px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .burger { width: 42px; height: 42px; padding: 0; font-size: 22px; border-radius: 12px }
+  .app:not(.app-salarie) aside { position: fixed; z-index: 50; top: 0; bottom: 0; left: 0; width: min(82vw, 320px); transform: translateX(-102%); transition: transform .2s; overflow-y: auto; border-right: 1px solid var(--bord); border-bottom: 0; flex-direction: column; padding: 18px 14px }
+  .app:not(.app-salarie) aside.ouvert { transform: none; box-shadow: 0 0 60px #000 }
+  .app:not(.app-salarie) aside nav { flex-direction: column; flex-wrap: nowrap } .app:not(.app-salarie) aside nav a { padding: 14px 12px; font-size: 16px }
+  aside .fermer { display: block; position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; padding: 0; border-radius: 12px }
+  .voile { display: block; position: fixed; inset: 0; z-index: 40; background: #000a }
+  .onglets-patron { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: #0b0c0f; border-top: 1px solid var(--bord); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) }
+  .onglets-patron a, .onglets-patron button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 11px; color: #9aa3b2; text-decoration: none; border: 0; background: none; border-radius: 10px }
+  .onglets-patron span { font-size: 22px; line-height: 1; filter: grayscale(1) opacity(.7) } .onglets-patron a.active { color: #fff; background: var(--bleu2) } .onglets-patron a.active span { filter: none }
+  main table:not(.table-heures) { display: block; overflow-x: auto; white-space: nowrap }
+  .app:not(.app-salarie) .grille, .grille.lignes { grid-template-columns: 1fr }
+  h1 { font-size: 26px }
 }
