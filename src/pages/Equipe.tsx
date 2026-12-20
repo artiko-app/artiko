@@ -74,19 +74,18 @@ export default function Equipe() {
     if (nom) { await supabase.from('equipes').update({ nom }).eq('id', e.id); charger() }
   }
   async function supprimerEquipe(e: EquipeT) {
-    if (!confirm(`Supprimer « ${e.nom} » ? Les salariés ne sont pas supprimés : ils passent « sans équipe ».`)) return
     await supabase.from('membres').update({ equipe_id: null }).eq('equipe_id', e.id)
     await supabase.from('equipes').delete().eq('id', e.id); charger()
   }
   async function desactiver(m: Membre) {
-    if (confirm(`Retirer ${m.prenom} de l'équipe ? Il ne pourra plus se connecter, mais ses heures et son historique sont gardés.`)) { await supabase.from('membres').update({ actif: false }).eq('id', m.id); setSel(null); charger() }
+    await supabase.from('membres').update({ actif: false, equipe_id: null }).eq('id', m.id); setSel(null); charger()
   }
   async function reactiver(m: Membre) {
     const { error } = await supabase.from('membres').update({ actif: true }).eq('id', m.id)
     setMsg(error ? error.message : ''); charger()
   }
   async function supprimer(m: Membre) {
-    if (!confirm(`Supprimer définitivement ${m.prenom} ${m.nom} ?\n\nSes heures, absences, signalements et affectations aux chantiers seront effacés. Cette action est irréversible.\n\nPour garder l'historique, annule et choisis plutôt « Retirer ».`)) return
+    if (!confirm(`Supprimer définitivement ${m.prenom} ${m.nom} ?\n\nSes heures, absences, signalements et affectations aux chantiers seront effacés. Cette action est irréversible.\n\nPour garder l'historique, annule et choisis plutôt « Quitte l’entreprise ».`)) return
     const { error } = await supabase.from('membres').delete().eq('id', m.id)
     setMsg(error ? error.message : `${m.prenom} ${m.nom} a été supprimé.`); setSel(null); charger()
   }
@@ -155,7 +154,7 @@ export default function Equipe() {
         </section>
       })}
       {sansEquipe.length > 0 && <section className="eq-equipe libre">
-        <header><IconeEquipe n={sansEquipe.length} /><b>Sans équipe</b><span className="sous">{sansEquipe.length}</span></header>
+        <header><IconeEquipe n={sansEquipe.length} /><b>En attente d’équipe</b><span className="sous">{sansEquipe.length}</span></header>
         <div className="eq-avatars">{sansEquipe.map(avatar)}</div></section>}
     </div>
     {equipes.length === 0 && salaries.length === 0 && <div className="acc-vide"><div>👷</div><b>Invite ton premier salarié</b><p className="sous">Puis range-les en équipes pour les affecter plus vite aux chantiers.</p></div>}
@@ -178,7 +177,8 @@ export default function Equipe() {
           {!fiche.user_id && (() => { const i = invits.find(x => x.membre_id === fiche.id); return i ? <div className="eq-envoi">{liens(i.code, i.telephone, i.email)}</div> : null })()}
         </>}
         <div className="eq-actions">
-          {fiche.actif ? <button onClick={() => desactiver(fiche)}>⏸ Retirer</button> : <button className="primaire" onClick={() => reactiver(fiche)}>▶ Réactiver</button>}
+          {fiche.actif && fiche.equipe_id && <button className="primaire" onClick={() => { changer(fiche.id, { equipe_id: null, chef_id: null }); setSel(null) }}>↩ Retirer de l’équipe</button>}
+          {fiche.actif ? <button onClick={() => desactiver(fiche)}>⏸ Quitte l’entreprise</button> : <button className="primaire" onClick={() => reactiver(fiche)}>▶ Réactiver</button>}
           <button className="danger" onClick={() => supprimer(fiche)}>🗑 Supprimer</button></div>
       </div>
     </>}
