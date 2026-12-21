@@ -25,6 +25,7 @@ export default function Chantiers() {
   const [pct, setPct] = useState<Record<string, number>>({})
   const [occupe, setOccupe] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
+  const [stBr, setStBr] = useState<Record<string, string>>({})
 
   async function charger() {
     setListe(((await supabase.from('chantiers').select('*, clients(nom)').order('created_at', { ascending: false })).data ?? []) as Chantier[])
@@ -68,7 +69,8 @@ export default function Chantiers() {
   async function statut(id: string, s: string) {
     const patch: { statut: string; date_fin?: string } = { statut: s }
     if (s === 'termine') patch.date_fin = iso(new Date())
-    await supabase.from('chantiers').update(patch).eq('id', id); charger()
+    await supabase.from('chantiers').update(patch).eq('id', id)
+    setStBr(b => { const n = { ...b }; delete n[id]; return n }); charger()
   }
   function modifier(ch: string) { setEdition(ch); setBrouillon(affectes[ch] ?? []); setFait(null) }
   const basculer = (mem: string) => setBrouillon(b => b.includes(mem) ? b.filter(x => x !== mem) : [...b, mem])
@@ -122,11 +124,18 @@ export default function Chantiers() {
           </div>
           {ouvert === c.id && <div className="detail-ch">
             <section><h4>Statut</h4>
-              <select value={c.statut} onChange={e => statut(c.id, e.target.value)}>{Object.entries(STATUTS_CHANTIER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-              {c.statut === 'en_cours' && <button style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_pause')}>⏸ Mettre en pause</button>}
-              {c.statut === 'en_pause' && <button className="primaire" style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_cours')}>▶ Reprendre</button>}
-              {c.statut !== 'termine' && <button className="primaire" style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'termine')}>✔ Marquer terminé</button>}
-              {c.statut === 'termine' && <button style={{ marginLeft: 8 }} onClick={() => statut(c.id, 'en_cours')}>Rouvrir le chantier</button>}
+              {(() => {
+                const choix = stBr[c.id] ?? c.statut; const change = choix !== c.statut
+                const pose = (v: string) => setStBr(b => ({ ...b, [c.id]: v }))
+                return <>
+                  <select value={choix} onChange={e => pose(e.target.value)}>{Object.entries(STATUTS_CHANTIER).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                  {!change && c.statut === 'en_cours' && <button style={{ marginLeft: 8 }} onClick={() => pose('en_pause')}>⏸ Mettre en pause</button>}
+                  {!change && c.statut === 'en_pause' && <button style={{ marginLeft: 8 }} onClick={() => pose('en_cours')}>▶ Reprendre</button>}
+                  {!change && c.statut !== 'termine' && <button style={{ marginLeft: 8 }} onClick={() => pose('termine')}>✔ Marquer terminé</button>}
+                  {!change && c.statut === 'termine' && <button style={{ marginLeft: 8 }} onClick={() => pose('en_cours')}>Rouvrir le chantier</button>}
+                  {change && <p className="actions"><button className="primaire" onClick={() => statut(c.id, choix)}>✔ Valider</button> <button onClick={() => setStBr(b => { const n = { ...b }; delete n[c.id]; return n })}>✕ Annuler</button></p>}
+                </>
+              })()}
               {c.date_debut && <span className="sous"> début {dateFr(c.date_debut)}</span>}</section>
             <section><h4>Qui travaille dessus</h4>
               {edition !== c.id ? <>
