@@ -3,6 +3,7 @@ import { configOk, modeDemo, supabase } from './lib/supabase'
 import { reinitialiserDemo } from './lib/demo'
 import { useSession } from './lib/session'
 import Auth from './pages/Auth'
+import Signer from './pages/Signer'
 import Landing from './pages/Landing'
 import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
@@ -47,7 +48,7 @@ export default function App() {
   const [pastilles, setPastilles] = useState<Record<string, number>>({})
   useEffect(() => { setMenu(false) }, [lieu.pathname])
   // à chaque connexion / déconnexion on repart de l'accueil
-  useEffect(() => { if (!session && /^\/(rejoindre|installer)/.test(window.location.pathname)) return; navigate('/', { replace: true }) }, [session?.user?.id])
+  useEffect(() => { if (/^\/signer\//.test(window.location.pathname) || (!session && /^\/(rejoindre|installer)/.test(window.location.pathname))) return; navigate('/', { replace: true }) }, [session?.user?.id])
   useEffect(() => {
     if (!entreprise) return
     supabase.rpc('abonnement_actif', { p_entreprise: entreprise.id }).then(({ data }) => setActif(data !== false))
@@ -73,16 +74,17 @@ export default function App() {
     if (!estPatron || !idEnt) { setPastilles({}); return }
     let vivant = true
     const rafraichir = async () => {
-      const [a, m, h, av] = await Promise.all([
+      const [a, m, h, av, sg] = await Promise.all([
         supabase.from('absences').select('id').eq('statut', 'demande'),
         supabase.from('materiel_signalements').select('id').eq('traite', false),
         supabase.from('notifications').select('id').eq('lue', false).eq('titre', "Semaine d'heures complète"),
         supabase.from('notifications').select('id').eq('lue', false).like('titre', 'Avancement :%'),
+        supabase.from('notifications').select('id').eq('lue', false).like('titre', 'Devis signé :%'),
       ])
       if (!vivant) return
-      const p = { '/absences': a.data?.length ?? 0, '/materiel': m.data?.length ?? 0, '/heures': h.data?.length ?? 0, '/chantiers': av.data?.length ?? 0 }
+      const p = { '/absences': a.data?.length ?? 0, '/materiel': m.data?.length ?? 0, '/heures': h.data?.length ?? 0, '/chantiers': av.data?.length ?? 0, '/devis': sg.data?.length ?? 0 }
       setPastilles(p)
-      try { const t = p['/absences'] + p['/materiel'] + p['/heures'] + p['/chantiers']; const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }; if (t > 0) nav.setAppBadge?.(t); else nav.clearAppBadge?.() } catch { /* rien */ }
+      try { const t = p['/absences'] + p['/materiel'] + p['/heures'] + p['/chantiers'] + p['/devis']; const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> }; if (t > 0) nav.setAppBadge?.(t); else nav.clearAppBadge?.() } catch { /* rien */ }
     }
     rafraichir()
     const t = setInterval(rafraichir, 30000)
@@ -92,13 +94,16 @@ export default function App() {
     if (lieu.pathname === '/heures') vu = setTimeout(async () => { await supabase.from('notifications').update({ lue: true }).eq('lue', false).eq('titre', "Semaine d'heures complète"); rafraichir() }, 2500)
     let vuAv: ReturnType<typeof setTimeout> | undefined
     if (lieu.pathname === '/chantiers') vuAv = setTimeout(async () => { await supabase.from('notifications').update({ lue: true }).eq('lue', false).like('titre', 'Avancement :%'); rafraichir() }, 2500)
-    return () => { vivant = false; if (vuAv) clearTimeout(vuAv); clearInterval(t); window.removeEventListener('focus', rafraichir); if (vu) clearTimeout(vu) }
+    let vuSg: ReturnType<typeof setTimeout> | undefined
+    if (lieu.pathname === '/devis') vuSg = setTimeout(async () => { await supabase.from('notifications').update({ lue: true }).eq('lue', false).like('titre', 'Devis signé :%'); rafraichir() }, 2500)
+    return () => { vivant = false; if (vuSg) clearTimeout(vuSg); if (vuAv) clearTimeout(vuAv); clearInterval(t); window.removeEventListener('focus', rafraichir); if (vu) clearTimeout(vu) }
   }, [estPatron, idEnt, lieu.pathname])
   const totalPastilles = Object.values(pastilles).reduce((a, b) => a + b, 0)
   if (chargement) return <div className="centre">Chargement…</div>
   if (!session && appareilSalarie()) return (
     <Routes>
       <Route path="/rejoindre" element={<Auth mode="inscription" salarie />} />
+      <Route path="/signer/:token" element={<Signer />} />
       <Route path="/installer" element={<GuideInstall retour="/" />} />
       <Route path="/mentions-legales" element={<Mentions />} />
       <Route path="/confidentialite" element={<Confidentialite />} />
@@ -112,6 +117,7 @@ export default function App() {
       <Route path="/connexion" element={<Auth mode="connexion" />} />
       <Route path="/inscription" element={<Auth mode="inscription" />} />
       <Route path="/rejoindre" element={<Auth mode="inscription" salarie />} />
+      <Route path="/signer/:token" element={<Signer />} />
       <Route path="/installer" element={<GuideInstall />} />
       <Route path="/mentions-legales" element={<Mentions />} />
       <Route path="/confidentialite" element={<Confidentialite />} />
@@ -174,6 +180,7 @@ export default function App() {
           {garde('/heures', <Heures />)}
           {garde('/materiel', <Materiel />)}
           {garde('/absences', <Absences />)}
+          <Route path="/signer/:token" element={<Signer />} />
           <Route path="/installer" element={<GuideInstall retour="/" />} />
           <Route path="/mentions-legales" element={<Mentions />} />
           <Route path="/confidentialite" element={<Confidentialite />} />

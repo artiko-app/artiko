@@ -13,8 +13,10 @@ export interface Document {
   autoliquidation: boolean; mention_tva_reduite: string | null; validite_jours: number; delai_execution: string | null
   devis_payant: boolean; document_origine_id: string | null; emis_le: string | null; hash: string | null
   date_echeance: string | null; categorie_operation: 'LB' | 'PS' | 'LBPS'; donnees_facture: DonneesFacture | null
+  signature_token?: string | null; signe_nom?: string | null; signe_le?: string | null
   clients?: { nom: string } | null
 }
+export interface Article { id: string; designation: string; unite: string; prix_unitaire_cents: number; tva_taux: number }
 export interface Legal {
   entreprise_id: string; forme_juridique: string | null; capital_cents: number | null; rcs: string | null; regime_tva: 'reel' | 'franchise'
   assureur_decennale: string | null; police_decennale: string | null; zone_decennale: string; iban: string | null; bic: string | null

@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/session'
 import type { Client } from '../lib/types'
 import { useDialogues } from '../lib/dialogues'
+import { lireCsv } from '../lib/importCsv'
+import { csv, telecharger } from '../lib/telecharger'
 
 
 const VIDE = { nom: '', type: 'particulier', email: '', telephone: '', adresse: '', code_postal: '', ville: '', siren: '', tva_numero: '' }
@@ -16,6 +18,7 @@ export default function Clients() {
   const [msg, setMsg] = useState('')
   const [ouvert, setOuvert] = useState(false)
   const [modif, setModif] = useState<string | null>(null)
+  const [rech, setRech] = useState('')
   const fermer = () => { setOuvert(false); setModif(null); setF(VIDE); setMsg('') }
   function modifier(c: Client) {
     const x = c as Client & Record<string, string | null>
@@ -39,11 +42,35 @@ export default function Clients() {
     if (await confirmer({ titre: 'Supprimer ce client ?', bouton: 'Supprimer', danger: true, double: true })) { await supabase.from('clients').delete().eq('id', id); charger() }
   }
   const pro = f.type === 'professionnel'
+  async function importer(e: React.ChangeEvent<HTMLInputElement>) {
+    const fichier = e.target.files?.[0]; e.target.value = ''; if (!fichier) return
+    const lignes = lireCsv(await fichier.text())
+    const pris = (l: Record<string, string>, ...cles: string[]) => { for (const c of cles) if (l[c]?.trim()) return l[c].trim(); return '' }
+    const nouveaux = lignes.map(l => {
+      const nom = pris(l, 'nom', 'client', 'raison sociale', 'societe', 'nom prenom'); const num = chiffres(pris(l, 'siren', 'siret'))
+      const pro = /pro|soci|entrep/i.test(pris(l, 'type')) || num.length >= 9
+      return { entreprise_id: entreprise!.id, nom, type: pro ? 'professionnel' : 'particulier', email: pris(l, 'email', 'e mail', 'mail') || null, telephone: pris(l, 'telephone', 'tel', 'mobile', 'portable') || null,
+        adresse: pris(l, 'adresse', 'rue') || null, code_postal: pris(l, 'code postal', 'cp') || null, ville: pris(l, 'ville', 'commune') || null,
+        siren: num.length >= 9 ? num.slice(0, 9) : null, siret: num.length === 14 ? num : null, tva_numero: pris(l, 'tva', 'n tva', 'numero tva').replace(/\s+/g, '').toUpperCase() || null }
+    }).filter(c => c.nom)
+    if (!nouveaux.length) return informer('Import impossible', 'Je ne trouve aucun client. Le fichier doit avoir une ligne de titres avec au moins une colonne « nom ». Télécharge le modèle pour voir.')
+    const deja = new Set(liste.map(c => c.nom.trim().toLowerCase()))
+    const aAjouter = nouveaux.filter(c => !deja.has(c.nom.toLowerCase()))
+    if (!aAjouter.length) return informer('Rien à ajouter', 'Tous ces clients existent déjà.')
+    if (!await confirmer({ titre: `Ajouter ${aAjouter.length} client${aAjouter.length > 1 ? 's' : ''} ?`, texte: nouveaux.length > aAjouter.length ? `${nouveaux.length - aAjouter.length} existent déjà et sont ignorés.` : undefined, bouton: 'Ajouter' })) return
+    const { error } = await supabase.from('clients').insert(aAjouter)
+    if (error) return informer('Import impossible', error.message)
+    charger()
+  }
+  const modele = () => telecharger('modele-clients.csv', csv([['nom', 'type', 'email', 'telephone', 'adresse', 'code postal', 'ville', 'siren'], ['Boulangerie Martin', 'professionnel', 'contact@martin.fr', '0240000000', '12 rue du Pain', '44000', 'Nantes', '123456789'], ['M. et Mme Durand', 'particulier', 'durand@mail.fr', '0600000000', '3 rue des Roses', '44150', 'Ancenis', '']]))
+  const vus = liste.filter(c => !rech || [c.nom, c.ville, c.email, c.telephone].filter(Boolean).join(' ').toLowerCase().includes(rech.toLowerCase()))
 
   return <>
     <h1>Clients</h1>
     <p className="sous">Pour la facture électronique, un client professionnel doit avoir une adresse complète et son SIREN (9 chiffres).</p>
     {!ouvert && <button className="primaire pleine-largeur" onClick={() => setOuvert(true)}>＋ Ajouter un nouveau client</button>}
+    {!ouvert && <p className="actions import-clients"><label className="bouton-fichier">📥 Importer depuis Excel (CSV)<input type="file" accept=".csv,text/csv,text/plain" hidden onChange={importer} /></label><button onClick={modele}>Modèle à remplir</button></p>}
+    {liste.length > 5 && <input type="search" className="recherche" placeholder="Chercher un client…" value={rech} onChange={e => setRech(e.target.value)} />}
     {ouvert && <form className="grille carte-form" onSubmit={ajouter}>
       <b className="pleine">{modif ? 'Modifier le client' : 'Nouveau client'}</b>
       <div className="pleine segments deux" role="group" aria-label="Type de client">
@@ -60,7 +87,7 @@ export default function Clients() {
       {msg && <p className="alerte pleine">{msg}</p>}
       <div className="eq-valider pleine"><button className="primaire">{modif ? '✔ Enregistrer' : '✔ Ajouter ce client'}</button><button type="button" onClick={fermer}>✕ Annuler</button></div>
     </form>}
-    <div className="cli-liste">{liste.map(c => {
+    <div className="cli-liste">{vus.map(c => {
       const manque = [c.type === 'professionnel' && !c.siren && !c.siret ? 'le SIREN' : '', !c.adresse || !c.code_postal || !c.ville ? 'l’adresse complète' : ''].filter(Boolean)
       const lieu = [c.adresse, c.code_postal, c.ville].filter(Boolean).join(' ')
       return <div className="cli" key={c.id}>

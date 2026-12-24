@@ -25,6 +25,7 @@ export default function Chantiers() {
   const [pct, setPct] = useState<Record<string, number>>({})
   const [occupe, setOccupe] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
+  const [rech, setRech] = useState('')
   const [stBr, setStBr] = useState<Record<string, string>>({})
 
   async function charger() {
@@ -102,8 +103,9 @@ export default function Chantiers() {
     </form>}
     {msg && <p className="alerte">{msg}</p>}
     {liste.length === 0 && <p className="sous">Aucun chantier. Clique sur « Nouveau chantier ».</p>}
+    {liste.length > 4 && <input type="search" className="recherche" placeholder="Chercher un chantier…" value={rech} onChange={e => setRech(e.target.value)} />}
     <div className="cartes-chantier">
-      {liste.map(c => {
+      {liste.filter(c => !rech || [c.nom, c.ville, c.clients?.nom].filter(Boolean).join(' ').toLowerCase().includes(rech.toLowerCase())).map(c => {
         const cv = couv[c.id]; const p = pct[c.id] ?? 0; const equipeC = equipe.filter(m => affectes[c.id]?.includes(m.id))
         return <article className={'carte-ch' + (ouvert === c.id ? ' ouvert' : '')} key={c.id}>
           <div className="couverture">

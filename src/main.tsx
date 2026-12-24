@@ -8,7 +8,7 @@ import { DialoguesProvider } from './lib/dialogues'
 import './styles.css'
 
 // La démo tourne dans un cadre isolé : routage en mémoire (pas d'URL à gérer).
-const Routeur = modeDemo ? MemoryRouter : BrowserRouter
+const Routeur = modeDemo ? ({ children }: { children: React.ReactNode }) => <MemoryRouter initialEntries={[/^\/signer\//.test(window.location.pathname) ? window.location.pathname : '/']}>{children}</MemoryRouter> : BrowserRouter
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

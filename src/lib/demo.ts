@@ -4,10 +4,10 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v10'
+const CLE = 'artiko-demo-v11'
 const TABLES = ['equipes', 'plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
-  'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement']
+  'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement', 'articles']
 const fichiersDemo = new Map<string, string>()
 const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()
 const now = () => new Date().toISOString()
@@ -208,7 +208,33 @@ class Requete implements PromiseLike<any> {
 
 function rpc(nom: string, a: Row) {
   if (nom === 'verifier_invitation') return { data: { valide: true, prenom: 'Julien', entreprise: 'Dupont Rénovation' }, error: null }
+  if (nom === 'devis_a_signer' || nom === 'signer_devis') {
+    const d = etat.t.documents.find(x => x.signature_token && x.signature_token === a.p_token && x.type === 'devis')
+    if (nom === 'devis_a_signer') {
+      if (!d) return { data: null, error: null }
+      const ent = etat.t.entreprises.find(x => x.id === d.entreprise_id) ?? {}, cl = etat.t.clients.find(x => x.id === d.client_id)
+      const lignes = etat.t.document_lignes.filter(l => l.document_id === d.id)
+      const ht = lignes.reduce((n, l) => n + Math.round(l.quantite * l.prix_unitaire_cents), 0), tva = lignes.reduce((n, l) => n + Math.round(l.quantite * l.prix_unitaire_cents * l.tva_taux / 100), 0)
+      return { data: { numero: d.numero, objet: d.objet, date_emission: d.date_emission, validite_jours: d.validite_jours ?? 30, delai_execution: d.delai_execution ?? null, statut: d.statut, signe_nom: d.signe_nom ?? null, signe_le: d.signe_le ?? null,
+        retenue_garantie_pct: d.retenue_garantie_pct ?? 0, autoliquidation: !!d.autoliquidation, mention_tva_reduite: d.mention_tva_reduite ?? null, expire: false,
+        entreprise: { nom: ent.nom, siret: ent.siret ?? null, adresse: ent.adresse ?? null, code_postal: ent.code_postal ?? null, ville: ent.ville ?? null, telephone: ent.telephone ?? null, email: ent.email ?? null, assureur: null },
+        client: cl?.nom ?? null, ht, tva, ttc: ht + tva, lignes }, error: null }
+    }
+    if (!a.p_accord) return { data: null, error: { message: 'Coche « Bon pour accord » pour signer.' } }
+    if (String(a.p_nom ?? '').trim().length < 3) return { data: null, error: { message: 'Écris ton nom et ton prénom.' } }
+    if (!d) return { data: null, error: { message: 'Lien invalide.' } }
+    if (d.signe_le) return { data: null, error: { message: 'Ce devis est déjà signé.' } }
+    d.signe_nom = String(a.p_nom).trim(); d.signe_le = now(); d.statut = 'accepte'
+    etat.t.notifications.push({ id: uid(), entreprise_id: d.entreprise_id, titre: 'Devis signé : ' + d.numero, corps: d.signe_nom + ' a signé le devis.', lue: false, created_at: now() })
+    sauver(); return { data: null, error: null }
+  }
   const u = etat.users.find(x => x.id === etat.session); if (!u) return { data: null, error: { message: 'Non connecté' } }
+  if (nom === 'lien_signature') {
+    const d = etat.t.documents.find(x => x.id === a.p_id)
+    if (!d || !patron(d.entreprise_id)) return { data: null, error: { message: 'Accès refusé' } }
+    if (d.type !== 'devis' || !d.emis_le) return { data: null, error: { message: "Le devis doit d'abord être émis." } }
+    d.signature_token = d.signature_token ?? uid(); sauver(); return { data: d.signature_token, error: null }
+  }
   if (nom === 'abonnement_actif') return { data: true, error: null }
   if (nom === 'creer_entreprise') {
     const E = uid(); etat.t.entreprises.push({ id: E, nom: a.p_nom, created_at: now() })
@@ -264,7 +290,7 @@ function rpc(nom: string, a: Row) {
     if (nom === 'creer_avoir' && !(src.type === 'facture' && src.emis_le)) return { data: null, error: { message: "Un avoir se crée à partir d'une facture émise" } }
     if (nom === 'devis_vers_facture' && !(src.type === 'devis' && src.emis_le)) return { data: null, error: { message: 'La facture se crée à partir d\'un devis émis' } }
     const nid = uid()
-    etat.t.documents.push({ ...src, id: nid, type: nom === 'creer_avoir' ? 'avoir' : 'facture', numero: null, emis_le: null, statut: 'brouillon', nature: 'standard', document_origine_id: src.id, date_emission: iso(new Date()), date_echeance: null, donnees_facture: null, hash: null, created_at: now() })
+    etat.t.documents.push({ ...src, id: nid, type: nom === 'creer_avoir' ? 'avoir' : 'facture', numero: null, emis_le: null, statut: 'brouillon', nature: 'standard', document_origine_id: src.id, date_emission: iso(new Date()), date_echeance: null, donnees_facture: null, hash: null, signature_token: null, signe_nom: null, signe_le: null, created_at: now() })
     etat.t.document_lignes.filter(l => l.document_id === src.id).forEach(l => etat.t.document_lignes.push({ ...l, id: uid(), document_id: nid }))
     sauver(); return { data: nid, error: null }
   }
