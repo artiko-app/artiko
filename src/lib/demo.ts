@@ -13,9 +13,9 @@ const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math
 const now = () => new Date().toISOString()
 
 const PLANS: Row[] = [
-  ['palier_1', '1 à 5 salariés', 1, 5, 900, 9000], ['palier_2', '6 à 20 salariés', 6, 20, 1900, 19000],
-  ['palier_3', '21 à 50 salariés', 21, 50, 3900, 39000], ['palier_4', '51 à 100 salariés', 51, 100, 6900, 69000],
-  ['palier_5', '101 à 250 salariés', 101, 250, 12900, 129000], ['palier_6', '251 à 500 salariés', 251, 500, 24900, 249000],
+  ['palier_1', '1 à 5 salariés', 1, 5, 1900, 19000], ['palier_2', '6 à 20 salariés', 6, 20, 3900, 39000],
+  ['palier_3', '21 à 50 salariés', 21, 50, 6900, 69000], ['palier_4', '51 à 100 salariés', 51, 100, 10900, 109000],
+  ['palier_5', '101 à 250 salariés', 101, 250, 19900, 199000], ['palier_6', '251 à 500 salariés', 251, 500, 34900, 349000],
 ].map(([code, nom, min, max, m, a], i) => ({ code, nom, min_salaries: min, max_salaries: max, prix_mensuel_cents: m, prix_annuel_cents: a, ordre: i + 1, actif: true }))
 
 interface Etat { users: { id: string; email: string; password: string }[]; session: string | null; t: Record<string, Row[]> }

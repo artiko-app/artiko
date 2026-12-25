@@ -109,3 +109,4 @@
 .lpx-liste article { border-top:1px solid #243357; padding:22px 0 26px; } .lpx-liste article h3 { font-size:20px; margin:0 0 6px; color:#fff; } .lpx-liste article h3::before { content:''; display:inline-block; width:10px; height:10px; background:var(--plan); margin-right:12px; }
 .lpx-liste article p { margin:0; color:#aab3c5; padding-left:22px; }
 @media (max-width:900px) { .lpx-hero, .lpx-etape, .lpx-etape.lpx-inverse { grid-template-columns:1fr; gap:32px; padding-top:56px; padding-bottom:56px; } .lpx-inverse .lpx-etape-texte { order:0; } .lpx-liste > div:first-of-type { grid-template-columns:1fr; } .lpx-num { font-size:84px; } .lpx-tel-hero { transform:none; } }
+.lp-lancement { margin-top: 14px; padding: 12px 14px; border: 1px solid #1e3a6b; background: #0e1626; border-radius: 12px; font-size: 14px; line-height: 1.5 }
