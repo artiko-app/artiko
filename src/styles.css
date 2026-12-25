@@ -426,3 +426,14 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
 .signer-ok { text-align: center; padding: 14px; background: #0f2a1a; border: 1px solid #1f6b3a; border-radius: 14px } .signer-ok .gros { font-size: 40px }
 .signer-form .coche { display: flex; align-items: flex-start; gap: 10px; text-align: left } .signer-form .coche input { width: 20px; height: 20px; flex: 0 0 auto; margin: 2px 0 0 }
 .lien-signature { margin: -4px 0 12px; padding: 12px; background: #0e1626; border: 1px solid #1e3a6b; border-radius: 14px }
+/* jour non travaillé */
+.h-points span.off { background: #3a2a10; border-color: #7a5a14; color: #f0b429 }
+.table-heures td.h-pt label { flex-direction: row; align-items: center; gap: 10px; cursor: pointer; width: fit-content }
+.table-heures td.h-pt span { font-size: 14px }
+.table-heures tr.pas-travaille td[data-label="Début"], .table-heures tr.pas-travaille td[data-label="Fin"], .table-heures tr.pas-travaille td[data-label="Pause (min)"], .table-heures tr.pas-travaille td[data-label="Repas"] { display: none }
+.table-heures tr.pas-travaille .h-jour { color: #f0b429 }
+.h-pt-tag { color: #f0b429; font-weight: 600 }
+@media (max-width: 760px) {
+  .table-heures td.h-pt { grid-column: 1 / -1 } .table-heures td.h-pt::before { display: none }
+  .table-heures tr.pas-travaille { grid-template-columns: 1fr auto }
+}
