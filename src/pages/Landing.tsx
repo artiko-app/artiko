@@ -134,7 +134,7 @@ export default function Landing() {
           <p className="lp-sub">Toutes les fonctionnalités sont dans tous les plans. Seul le nombre de salariés change.</p>
           <div className="lp-cta"><Link className="lp-btn" to="/inscription">Essaie 14 jours gratuitement →</Link></div>
           <p className="lp-note">À partir de {depart}€/mois, sans CB.</p>
-          <p className="lp-lancement"><b>Offre de lancement :</b> 9 €/mois à vie pour les 20 premières entreprises. <a href="mailto:contact@artikoapp.fr?subject=Offre%20de%20lancement%20Artiko">Écris-nous pour la réserver.</a></p>
+          <p className="lp-lancement"><b>Offre de lancement :</b> tarifs 9 / 19 / 39 € par mois garantis à vie pour les 20 premières entreprises, selon leur nombre de salariés. <a href="mailto:contact@artikoapp.fr?subject=Offre%20de%20lancement%20Artiko">Écris-nous pour la réserver.</a></p>
         </div>
         <div>
           <Tarifs plans={plans} />
