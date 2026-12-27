@@ -437,3 +437,18 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
   .table-heures td.h-pt { grid-column: 1 / -1 } .table-heures td.h-pt::before { display: none }
   .table-heures tr.pas-travaille { grid-template-columns: 1fr auto }
 }
+/* matériel à prévoir */
+.mat-prevu .mat-groupe { margin-bottom: 12px }
+.mat-prevu .mat-cat { font-size: 13px; color: #8fa4d6; font-weight: 700; margin-bottom: 4px }
+.mat-prevu .mat-ligne { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 9px 12px; background: #11141b; border: 1px solid #262a33; border-radius: 12px; margin-bottom: 6px }
+.mat-prevu .mat-qte { margin-left: 8px; color: #93c5fd; font-weight: 700; white-space: nowrap }
+.mat-prevu .supprimer { background: transparent; border: 0; font-size: 18px; padding: 2px 6px; cursor: pointer }
+.mat-form { border: 1px solid #262a33; border-radius: 14px; padding: 12px; background: #0e1016 }
+.mat-modeles { display: grid; gap: 6px; margin: 10px 0 }
+.mat-modele { text-align: left; padding: 10px 12px; border-radius: 10px; background: #17181c; border: 1px solid #262a33; color: inherit }
+.mat-modele.on { border-color: #2f6fe8; background: #14233f }
+.mat-aide { margin: 4px 0 }
+.mat-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 }
+.mat-champs label.large { grid-column: 1 / -1 }
+.mat-champs input, .mat-champs select { width: 100%; box-sizing: border-box }
+@media (max-width: 420px) { .mat-champs { grid-template-columns: 1fr } }

@@ -4,10 +4,10 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v11'
+const CLE = 'artiko-demo-v12'
 const TABLES = ['equipes', 'plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
-  'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement', 'articles']
+  'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement', 'articles', 'chantier_materiel']
 const fichiersDemo = new Map<string, string>()
 const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()
 const now = () => new Date().toISOString()
@@ -59,6 +59,11 @@ function seed(): Etat {
     t.chantier_avancement.push({ id, entreprise_id: E, chantier_id, membre_id, pourcentage, commentaire, created_at: new Date(Date.now() - jours * 864e5).toISOString() })
   av('av1', 'ch1', K, 30, 'Démolition faite, plomberie en cours', 4); av('av2', 'ch1', K, 60, 'Cloisons posées, carrelage demain', 1)
   av('av3', 'ch3', 'mem-mathieu', 40, 'Façade nord enduite, échafaudage à déplacer', 2)
+  const mt = (chantier_id: string, categorie: string, designation: string, quantite: number, unite: string, details: Row) =>
+    t.chantier_materiel.push({ id: uid(), entreprise_id: E, chantier_id, categorie, designation, quantite, unite, details, note: null, created_at: now() })
+  mt('ch3', 'Échafaudage', 'Échafaudage de pied', 1, 'ensemble', { longueur: 40, hauteur: 8, plateaux: 24, pieds: 30, jours: 10 })
+  mt('ch3', 'Maçonnerie', 'Benne à gravats', 1, 'pièce', { volume: '8 m³' })
+  mt('ch1', 'Placo / plâtrerie', 'Plaques de plâtre', 20, 'plaques', { type: 'BA13 hydro' })
   for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (i > 0 && d.getDay() % 6 === 0) continue
     t.planning.push({ id: uid(), entreprise_id: E, chantier_id: i % 3 === 2 ? 'ch3' : 'ch1', membre_id: K, jour: iso(d), note: null }) }
   t.documents.push({ id: 'd1', entreprise_id: E, type: 'devis', numero: 'DEV-2026-0001', emis_le: now(), nature: 'standard', retenue_garantie_pct: 0, autoliquidation: false, client_id: 'cl1', chantier_id: 'ch1', statut: 'accepte', date_emission: iso(new Date(lu.getTime() - 20 * 864e5)), objet: 'Salle de bain complète', created_at: now() })
@@ -90,7 +95,7 @@ function visible(table: string, r: Row): boolean {
     case 'membres': case 'equipes': return true
     case 'chantiers': return chantiersAffectes(ent).includes(r.id)
     case 'chantier_membres': return r.membre_id === monMembre(ent)
-    case 'chantier_documents': case 'chantier_photos': case 'chantier_avancement': return chantiersAffectes(ent).includes(r.chantier_id)
+    case 'chantier_documents': case 'chantier_photos': case 'chantier_avancement': case 'chantier_materiel': return chantiersAffectes(ent).includes(r.chantier_id)
     case 'absences': return r.membre_id === monMembre(ent)
     case 'planning': case 'heures_jours': case 'soldes_mensuels': case 'materiel_signalements': return r.membre_id === monMembre(ent)
     default: return false

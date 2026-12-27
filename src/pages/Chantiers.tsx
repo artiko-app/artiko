@@ -2,6 +2,7 @@ import Photos from '../components/Photos'
 import { envoyerMedia, estVideo, urlImage } from '../lib/photos'
 import Plans from '../components/Plans'
 import Avancement from '../components/Avancement'
+import MaterielPrevu from '../components/MaterielPrevu'
 import { FormEvent, useEffect, useState } from 'react'
 import { notifier } from '../lib/push'
 import { supabase } from '../lib/supabase'
@@ -164,6 +165,7 @@ export default function Chantiers() {
                 </>
               })()}</section>
             <section><h4>Avancement</h4><Avancement chantierId={c.id} entrepriseId={entreprise!.id} /></section>
+            <section className="large"><h4>🧰 Matériel à prévoir</h4><MaterielPrevu chantierId={c.id} entrepriseId={entreprise!.id} /></section>
             <section><h4>Plans et documents</h4><Plans chantierId={c.id} entrepriseId={entreprise!.id} /></section>
             <section className="large"><h4>Photos et vidéos</h4><Photos chantierId={c.id} entrepriseId={entreprise!.id} membreId={membre?.id} ajout onChange={charger} /></section>
           </div>}
