@@ -85,4 +85,4 @@ export const ICONES: Record<string, string> = {
   mini_pelle: '🚜', pelle: '🚜', pelle_pneus: '🚜', tractopelle: '🚜', chargeuse: '🚜', camion_benne: '🚚', compacteur: '🛞', porte_char: '🚛',
 }
 /** Identifiants qui ont une vraie photo dans public/materiel/<id>.jpg (à compléter au fur et à mesure). */
-export const AVEC_PHOTO = new Set<string>([])
+export const AVEC_PHOTO = new Set<string>(['echaf_pied', 'echaf_roulant', 'echaf_roulant_p', 'nacelle', 'toupie', 'pelle_pneus', 'tractopelle', 'camion_benne', 'chargeuse', 'compacteur', 'dumper'])

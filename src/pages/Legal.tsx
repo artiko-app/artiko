@@ -1,3 +1,4 @@
+import { CREDITS_PHOTOS } from '../lib/creditsPhotos'
 import { Link } from 'react-router-dom'
 import { HEBERGEURS, SOCIETE } from '../lib/societe'
 
@@ -21,6 +22,9 @@ export function Mentions() {
       Site : {SOCIETE.site}<br />Contact : {v(SOCIETE.email)} · {v(SOCIETE.telephone)}</p>
     <h2>Hébergeurs</h2>
     <ul>{HEBERGEURS.map(h => <li key={h.nom}><b>{h.nom}</b> : {h.role}. {h.adresse}.</li>)}</ul>
+    <h2>Crédits photos</h2>
+    <p>Les photos du matériel viennent de Wikimedia Commons, sous licence libre.</p>
+    <ul>{CREDITS_PHOTOS.map(c => <li key={c.id}>{c.titre} — {c.auteur} — {c.licence} — <a href={c.page} target="_blank" rel="noreferrer">source</a></li>)}</ul>
   </Cadre>
 }
 
