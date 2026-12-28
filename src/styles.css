@@ -472,3 +472,16 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
 .mat-mini img { width: 100%; height: 100%; object-fit: cover }
 .mat-mini .mat-icone { font-size: 24px }
 .mat-x { background: transparent; border: 0; color: #93a0b8; font-size: 18px; padding: 4px 8px; cursor: pointer }
+/* planning du chantier */
+.plan-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap }
+.plan-nav b { flex: 1; text-align: center }
+.plan-jour { border: 1px solid #262a33; border-radius: 12px; padding: 9px 12px; margin-bottom: 8px; background: #11141b }
+.plan-jour.auj { border-color: #2f6fe8; background: #14233f }
+.plan-jour-tete { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-transform: capitalize }
+.plan-tache, .plan-mat { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 5px }
+.plan-tache span { font-weight: 600 }
+.plan-mat { color: #93c5fd; font-size: 14px }
+.plan-ajout { margin-top: 8px } .plan-ajout input { width: 100%; box-sizing: border-box; margin-bottom: 8px }
+.plan-ch .petit { padding: 4px 10px; font-size: 13px }
+.mat-date { color: #93c5fd; font-size: 14px; margin-top: 2px }
+.plan-tache .supprimer { padding: 2px 8px; min-height: 0 }

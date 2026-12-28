@@ -1,4 +1,5 @@
 import MaterielPrevu from '../components/MaterielPrevu'
+import PlanningChantier from '../components/PlanningChantier'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { dateFr, iso } from '../lib/format'
@@ -75,6 +76,7 @@ export default function Planning() {
             {c.description && <p className="acc-desc">{c.description}</p>}
             {j.length > 0 && <div><div className="sous">Jours prévus pour toi</div><div className="plan-jours">{j.slice(0, 14).map(x => <span key={x} className={x === auj ? 'auj' : ''}>{court(x)}</span>)}</div></div>}
             {c.date_debut && <div className="sous">Chantier du {dateFr(c.date_debut)}{c.date_fin ? ` au ${dateFr(c.date_fin)}` : ''}</div>}
+            <details className="acc-pli"><summary>📅 Planning du chantier</summary><PlanningChantier chantierId={c.id} entrepriseId="" lecture /></details>
             <details className="acc-pli"><summary>🧰 Matériel prévu</summary><MaterielPrevu chantierId={c.id} entrepriseId="" lecture /></details>
             {mesDocs.length > 0 && <div><div className="sous">Plans et documents</div>
               {mesDocs.map(d => <div key={d.id} className="acc-doc"><button className="lien" onClick={() => ouvrirDocument(d.chemin)}>📎 {d.nom}</button><button className="lien" onClick={() => telechargerDocument(d.chemin, d.nom)}>⬇️</button></div>)}</div>}

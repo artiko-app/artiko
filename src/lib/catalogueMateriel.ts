@@ -55,7 +55,7 @@ export const MODELES: Modele[] = [
   { id: 'porte_char', categorie: 'Terrassement / engins', label: 'Transport d’engin (porte-char)', unite: 'trajets', champs: [] },
 ]
 
-export interface LigneMateriel { id: string; categorie: string; designation: string; quantite: number; unite: string | null; details: Record<string, string | number>; note: string | null }
+export interface LigneMateriel { id: string; categorie: string; designation: string; quantite: number; unite: string | null; details: Record<string, string | number>; note: string | null; date_debut?: string | null; date_fin?: string | null }
 
 /** Résumé lisible d'une ligne : « 40 m linéaires · 24 plateaux · 30 pieds ». */
 export function resume(l: LigneMateriel): string {
@@ -86,3 +86,11 @@ export const ICONES: Record<string, string> = {
 }
 /** Identifiants qui ont une vraie photo dans public/materiel/<id>.jpg (à compléter au fur et à mesure). */
 export const AVEC_PHOTO = new Set<string>(['echaf_pied', 'echaf_roulant', 'echaf_roulant_p', 'nacelle', 'toupie', 'pelle_pneus', 'tractopelle', 'camion_benne', 'chargeuse', 'compacteur', 'dumper'])
+
+const jourCourt = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+/** « lun. 4 janv. » ou « du lun. 4 janv. au mer. 6 janv. » ; vide si pas de date. */
+export function periodeTexte(l: { date_debut?: string | null; date_fin?: string | null }): string {
+  if (!l.date_debut) return ''
+  if (!l.date_fin || l.date_fin === l.date_debut) return jourCourt(l.date_debut)
+  return `du ${jourCourt(l.date_debut)} au ${jourCourt(l.date_fin)}`
+}

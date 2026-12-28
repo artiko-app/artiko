@@ -6,6 +6,7 @@ import { iso } from '../lib/format'
 import Photos from '../components/Photos'
 import Avancement from '../components/Avancement'
 import MaterielPrevu from '../components/MaterielPrevu'
+import PlanningChantier from '../components/PlanningChantier'
 import { ouvrirDocument, telechargerDocument } from '../lib/fichiers'
 import { estVideo, urlImage } from '../lib/photos'
 import MeteoChantiers from '../components/MeteoChantiers'
@@ -87,6 +88,9 @@ export default function Journee() {
           <details className="acc-pli"><summary>📎 Plans et documents{mesDocs.length > 0 && <i>{mesDocs.length}</i>}</summary>
             {mesDocs.length === 0 && <p className="sous">Aucun plan pour ce chantier.</p>}
             {mesDocs.map(d => <div key={d.id} className="acc-doc"><button className="lien" onClick={() => ouvrirDocument(d.chemin)}>{d.nom}</button><button className="lien" onClick={() => telechargerDocument(d.chemin, d.nom)}>⬇️</button></div>)}
+          </details>
+          <details className="acc-pli"><summary>📅 Planning du chantier</summary>
+            <PlanningChantier chantierId={c.id} entrepriseId={entreprise!.id} lecture />
           </details>
           <details className="acc-pli"><summary>🧰 Matériel prévu</summary>
             <MaterielPrevu chantierId={c.id} entrepriseId={entreprise!.id} lecture />

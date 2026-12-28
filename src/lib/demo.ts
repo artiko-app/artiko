@@ -4,10 +4,10 @@ import { iso, lundi } from './format'
 
 type Row = Record<string, any>
 type Err = { message: string } | null
-const CLE = 'artiko-demo-v12'
+const CLE = 'artiko-demo-v13'
 const TABLES = ['equipes', 'plans', 'entreprises', 'abonnements', 'membres', 'invitations', 'clients', 'chantiers', 'chantier_membres',
   'planning', 'chantier_documents', 'documents', 'document_lignes', 'entreprise_legal', 'heures_jours', 'soldes_mensuels',
-  'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement', 'articles', 'chantier_materiel']
+  'materiel_signalements', 'notifications', 'chantier_photos', 'absences', 'chantier_avancement', 'articles', 'chantier_materiel', 'chantier_taches']
 const fichiersDemo = new Map<string, string>()
 const uid = () => (crypto as any).randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()
 const now = () => new Date().toISOString()
@@ -61,8 +61,13 @@ function seed(): Etat {
   av('av3', 'ch3', 'mem-mathieu', 40, 'Façade nord enduite, échafaudage à déplacer', 2)
   const mt = (chantier_id: string, categorie: string, designation: string, quantite: number, unite: string, details: Row) =>
     t.chantier_materiel.push({ id: uid(), entreprise_id: E, chantier_id, categorie, designation, quantite, unite, details, note: null, created_at: now() })
+  const jr = (n: number) => iso(new Date(lu.getTime() + n * 86400000))
+  const tc = (chantier_id: string, jour: string, titre: string) => t.chantier_taches.push({ id: uid(), entreprise_id: E, chantier_id, jour, titre, note: null, created_at: now() })
   mt('ch3', 'Échafaudage', 'Échafaudage de pied', 1, 'ensemble', { longueur: 40, hauteur: 8, plateaux: 24, pieds: 30, jours: 10 })
   mt('ch3', 'Maçonnerie', 'Benne à gravats', 1, 'pièce', { volume: '8 m³' })
+  mt('ch3', 'Maçonnerie', 'Bétonnière', 1, 'pièce', { taille: '160 L' })
+  Object.assign(t.chantier_materiel[0], { date_debut: jr(0), date_fin: jr(4) }); Object.assign(t.chantier_materiel[2], { date_debut: jr(0), date_fin: jr(0) })
+  tc('ch3', jr(0), 'Coulage béton'); tc('ch3', jr(2), 'Enduit façade nord'); tc('ch3', jr(3), 'Enduit façade nord')
   mt('ch1', 'Placo / plâtrerie', 'Plaques de plâtre', 20, 'plaques', { type: 'BA13 hydro' })
   for (let i = 0; i < 8; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (i > 0 && d.getDay() % 6 === 0) continue
     t.planning.push({ id: uid(), entreprise_id: E, chantier_id: i % 3 === 2 ? 'ch3' : 'ch1', membre_id: K, jour: iso(d), note: null }) }
@@ -95,7 +100,7 @@ function visible(table: string, r: Row): boolean {
     case 'membres': case 'equipes': return true
     case 'chantiers': return chantiersAffectes(ent).includes(r.id)
     case 'chantier_membres': return r.membre_id === monMembre(ent)
-    case 'chantier_documents': case 'chantier_photos': case 'chantier_avancement': case 'chantier_materiel': return chantiersAffectes(ent).includes(r.chantier_id)
+    case 'chantier_documents': case 'chantier_photos': case 'chantier_avancement': case 'chantier_materiel': case 'chantier_taches': return chantiersAffectes(ent).includes(r.chantier_id)
     case 'absences': return r.membre_id === monMembre(ent)
     case 'planning': case 'heures_jours': case 'soldes_mensuels': case 'materiel_signalements': return r.membre_id === monMembre(ent)
     default: return false
