@@ -452,3 +452,23 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
 .mat-champs label.large { grid-column: 1 / -1 }
 .mat-champs input, .mat-champs select { width: 100%; box-sizing: border-box }
 @media (max-width: 420px) { .mat-champs { grid-template-columns: 1fr } }
+/* matériel : cartes à cocher */
+.mat-form .puce { position: relative }
+.mat-form .puce-n { margin-left: 6px; background: #2f6fe8; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px }
+.mat-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 }
+.mat-carte { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; background: #17181c; border: 2px solid #262a33; border-radius: 14px; color: inherit; cursor: pointer }
+.mat-carte.on { border-color: #2f6fe8; background: #14233f }
+.mat-photo { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 3; background: #0e1016; overflow: hidden }
+.mat-photo img { width: 100%; height: 100%; object-fit: cover }
+.mat-icone { font-size: 46px; line-height: 1 }
+.mat-nom { padding: 9px 10px 11px; font-size: 14px; line-height: 1.25; font-weight: 600 }
+.mat-coche { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 8px; border: 2px solid #8fa4d6; background: rgba(8,10,14,.75); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff }
+.mat-carte.on .mat-coche { background: #2f6fe8; border-color: #2f6fe8 }
+.mat-precis h5 { margin: 14px 0 8px; font-size: 15px }
+.mat-bloc { border: 1px solid #262a33; border-radius: 12px; padding: 10px; margin-bottom: 10px; background: #11141b }
+.mat-bloc-tete { display: flex; align-items: center; gap: 10px }
+.mat-bloc-tete b { flex: 1 }
+.mat-mini { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; background: #0e1016; display: flex; align-items: center; justify-content: center; flex: none }
+.mat-mini img { width: 100%; height: 100%; object-fit: cover }
+.mat-mini .mat-icone { font-size: 24px }
+.mat-x { background: transparent; border: 0; color: #93a0b8; font-size: 18px; padding: 4px 8px; cursor: pointer }

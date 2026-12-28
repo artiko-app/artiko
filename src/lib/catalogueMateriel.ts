@@ -75,3 +75,14 @@ export function resume(l: LigneMateriel): string {
 const fmt = (n: number) => String(n).replace('.', ',')
 /** Quantité affichée : « 2 pièces », « 40 m linéaires », « 1 ensemble ». */
 export const quantiteTexte = (l: LigneMateriel) => `${fmt(Number(l.quantite))} ${l.unite ?? ''}`.trim()
+
+/** Pictogramme affiché quand il n'y a pas encore de photo. */
+export const ICONES: Record<string, string> = {
+  echaf_pied: '🏗️', echaf_accroche: '🏗️', echaf_roulant: '🪜', garde_corps: '🚧',
+  nacelle: '🚒', monte_mat: '🏗️', grue: '🏗️', ligne_vie: '🪢', filet: '🕸️', bache: '🟦',
+  betonniere: '🧱', toupie: '🚛', etais: '🪵', banches: '🧱', benne: '🗑️', dumper: '🚜',
+  plaques: '⬜', rails: '📏', leve_plaque: '🏗️', echaf_roulant_p: '🪜', ponceuse: '🧰',
+  mini_pelle: '🚜', pelle: '🚜', pelle_pneus: '🚜', tractopelle: '🚜', chargeuse: '🚜', camion_benne: '🚚', compacteur: '🛞', porte_char: '🚛',
+}
+/** Identifiants qui ont une vraie photo dans public/materiel/<id>.jpg (à compléter au fur et à mesure). */
+export const AVEC_PHOTO = new Set<string>([])
