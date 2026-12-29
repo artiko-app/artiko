@@ -485,3 +485,11 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
 .plan-ch .petit { padding: 4px 10px; font-size: 13px }
 .mat-date { color: #93c5fd; font-size: 14px; margin-top: 2px }
 .plan-tache .supprimer { padding: 2px 8px; min-height: 0 }
+/* calendrier de sélection des jours */
+.cal-jours { border: 1px solid #262a33; border-radius: 12px; padding: 10px; background: #11141b }
+.cal-tete { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; text-transform: capitalize }
+.cal-grille { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px }
+.cal-lettre { text-align: center; color: #8b93a3; font-size: 13px; padding: 2px 0 }
+.cal-jour { padding: 0; min-height: 0; height: 42px; border-radius: 10px; font-size: 16px }
+.cal-jour.auj { border-color: #2f6fe8 }
+.cal-jour.choisi { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700 }
