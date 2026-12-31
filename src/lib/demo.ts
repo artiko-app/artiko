@@ -216,6 +216,12 @@ class Requete implements PromiseLike<any> {
   }
 }
 
+const jAvant = (n: number) => new Date(Date.now() - n * 864e5).toISOString()
+const adminDemo: { ent: Row[]; journal: Row[] } = { journal: [], ent: [
+  { id: 'a1', nom: 'Dupont Rénovation', ville: 'Ancenis', email: null, created_at: jAvant(3), plan_code: 'palier_1', plan_nom: '1 à 5 salariés', periodicite: 'mensuel', statut: 'essai', essai_fin: new Date(Date.now() + 11 * 864e5).toISOString(), patron_nom: 'Marc Dupont', patron_email: 'marc@dupont-renov.fr', nb_salaries: 3, nb_assistants: 1, nb_chantiers: 4, nb_documents: 6, derniere_connexion: jAvant(0) },
+  { id: 'a2', nom: 'SARL Bati Loire', ville: 'Nantes', email: null, created_at: jAvant(40), plan_code: 'palier_2', plan_nom: '6 à 20 salariés', periodicite: 'annuel', statut: 'actif', essai_fin: jAvant(26), patron_nom: 'Julie Martin', patron_email: 'julie@batiloire.fr', nb_salaries: 9, nb_assistants: 2, nb_chantiers: 12, nb_documents: 48, derniere_connexion: jAvant(1) },
+  { id: 'a3', nom: 'Échafaudages Dubois', ville: 'Angers', email: null, created_at: jAvant(25), plan_code: 'palier_1', plan_nom: '1 à 5 salariés', periodicite: 'mensuel', statut: 'essai', essai_fin: jAvant(11), patron_nom: 'Paul Dubois', patron_email: 'paul@dubois-echaf.fr', nb_salaries: 2, nb_assistants: 0, nb_chantiers: 1, nb_documents: 0, derniere_connexion: jAvant(19) },
+] }
 function rpc(nom: string, a: Row) {
   if (nom === 'verifier_invitation') return { data: { valide: true, prenom: 'Julien', entreprise: 'Dupont Rénovation' }, error: null }
   if (nom === 'devis_a_signer' || nom === 'signer_devis') {
@@ -246,6 +252,16 @@ function rpc(nom: string, a: Row) {
     d.signature_token = d.signature_token ?? uid(); sauver(); return { data: d.signature_token, error: null }
   }
   if (nom === 'abonnement_actif') return { data: true, error: null }
+  if (nom === 'suis_admin_artiko') { let ok = false; try { ok = localStorage.getItem('artiko-admin-demo') === '1' } catch { /* ignore */ } return { data: ok, error: null } }
+  if (nom === 'admin_entreprises') return { data: adminDemo.ent, error: null }
+  if (nom === 'admin_journal_liste') return { data: adminDemo.journal, error: null }
+  if (nom === 'admin_modifier_abonnement') {
+    const e = adminDemo.ent.find(x => x.id === a.p_entreprise); if (!e) return { data: null, error: { message: 'Entreprise introuvable' } }
+    if (a.p_action === 'prolonger') { e.statut = e.statut === 'actif' ? 'actif' : 'essai'; e.essai_fin = new Date(Math.max(Date.now(), +new Date(e.essai_fin)) + a.p_jours * 864e5).toISOString() }
+    else if (a.p_action === 'suspendre') e.statut = 'annule'; else e.statut = 'actif'
+    adminDemo.journal.unshift({ created_at: now(), entreprise_nom: e.nom, detail: a.p_action === 'prolonger' ? `Essai prolongé de ${a.p_jours} jours` : a.p_action === 'suspendre' ? 'Compte suspendu (lecture seule)' : 'Compte activé' })
+    return { data: null, error: null }
+  }
   if (nom === 'creer_entreprise') {
     const E = uid(); etat.t.entreprises.push({ id: E, nom: a.p_nom, created_at: now() })
     etat.t.abonnements.push({ entreprise_id: E, plan_code: 'palier_1', periodicite: 'mensuel', statut: 'essai', essai_fin: new Date(Date.now() + 14 * 864e5).toISOString() })

@@ -493,3 +493,16 @@ a.kpi-photo b { color: #fff; text-shadow: 0 1px 8px #000 } a.kpi-photo:active { 
 .cal-jour { padding: 0; min-height: 0; height: 42px; border-radius: 10px; font-size: 16px }
 .cal-jour.auj { border-color: #2f6fe8 }
 .cal-jour.choisi { background: #2563eb; border-color: #2563eb; color: #fff; font-weight: 700 }
+/* admin Artiko */
+.adm-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 12px 0 }
+.adm-chiffres div { border: 1px solid #262a33; border-radius: 12px; padding: 8px 10px; background: #11141b; display: flex; flex-direction: column }
+.adm-chiffres b { font-size: 24px } .adm-chiffres span { color: #8b93a3; font-size: 13px }
+.adm-rech { width: 100%; box-sizing: border-box; margin-bottom: 8px }
+.adm-filtres { flex-wrap: wrap; margin-bottom: 10px }
+.adm-ent { border: 1px solid #262a33; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #11141b }
+.adm-tete { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px }
+.adm-statut { margin-left: auto; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: #1e3a8a; color: #bfdbfe }
+.adm-statut.actif { background: #14532d; color: #bbf7d0 } .adm-statut.stop { background: #7f1d1d; color: #fecaca }
+.adm-ligne { margin-top: 4px; font-size: 15px }
+.adm-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px }
+.adm-actions button { padding: 6px 12px; font-size: 14px; min-height: 0 }

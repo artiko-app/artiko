@@ -26,6 +26,7 @@ import InstallerAppli, { dejaInstallee } from './components/InstallerAppli'
 import MenuProfil from './components/MenuProfil'
 import ActiverNotifications from './components/ActiverNotifications'
 import GuideInstall from './components/GuideInstall'
+import AdminArtiko from './pages/AdminArtiko'
 
 // Lien d'invitation reçu par mail (/rejoindre?code=…) : on garde le code, même après la connexion Google.
 try {
@@ -49,6 +50,8 @@ export default function App() {
   useEffect(() => { setMenu(false) }, [lieu.pathname])
   // à chaque connexion / déconnexion on repart de l'accueil
   useEffect(() => { if (/^\/signer\//.test(window.location.pathname) || (!session && /^\/(rejoindre|installer)/.test(window.location.pathname))) return; navigate('/', { replace: true }) }, [session?.user?.id])
+  const [admin, setAdmin] = useState(false)
+  useEffect(() => { if (!session) { setAdmin(false); return } supabase.rpc('suis_admin_artiko').then(({ data }) => setAdmin(data === true)) }, [session?.user?.id])
   useEffect(() => {
     if (!entreprise) return
     supabase.rpc('abonnement_actif', { p_entreprise: entreprise.id }).then(({ data }) => setActif(data !== false))
@@ -131,7 +134,7 @@ export default function App() {
   const permis = (to: string) => !DROIT_DE[to] ? (estProprio || !['/entreprise', '/abonnement'].includes(to)) : peut(DROIT_DE[to])
   const liens = (estPatron
     ? [['/', 'Tableau de bord'], ['/clients', 'Clients'], ['/chantiers', 'Chantiers'], ['/devis', 'Devis & factures'],
-       ['/equipe', 'Équipe'], ['/heures', 'Heures'], ['/absences', 'Absences'], ['/materiel', 'Matériel'], ['/comptabilite', 'Comptabilité'], ['/entreprise', 'Mon entreprise'], ['/abonnement', 'Abonnement']].filter(([to]) => permis(to))
+       ['/equipe', 'Équipe'], ['/heures', 'Heures'], ['/absences', 'Absences'], ['/materiel', 'Matériel'], ['/comptabilite', 'Comptabilité'], ['/entreprise', 'Mon entreprise'], ['/abonnement', 'Abonnement']].filter(([to]) => permis(to)).concat(admin ? [['/admin', '🛡️ Admin Artiko']] : [])
     : [['/', 'Ma journée'], ['/planning', 'Mon planning'], ['/heures', 'Mes heures'], ['/absences', 'Mes absences'], ['/materiel', 'Matériel manquant']]) as string[][]
   const garde = (to: string, el: JSX.Element) => <Route path={to} element={!estPatron || permis(to) ? el : <div className="acc-vide"><div>🔒</div><b>Accès non autorisé</b><p className="sous">Demande au patron d’ouvrir cette rubrique pour ton compte.</p></div>} />
   const onglets: [string, string, string][] = [['/', '🏠', 'Accueil'], ['/planning', '📅', 'Planning'], ['/heures', '⏱️', 'Heures'], ['/absences', '🌴', 'Absences'], ['/materiel', '🧰', 'Matériel']]
@@ -176,6 +179,7 @@ export default function App() {
             {garde('/abonnement', <Abonnement />)}
             {garde('/comptabilite', <Comptabilite />)}
             {garde('/entreprise', <Entreprise />)}
+            {admin && <Route path="/admin" element={<AdminArtiko />} />}
           </> : <><Route path="/" element={<Journee />} /><Route path="/planning" element={<Planning />} /></>}
           {garde('/heures', <Heures />)}
           {garde('/materiel', <Materiel />)}
