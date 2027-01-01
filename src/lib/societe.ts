@@ -1,17 +1,16 @@
-// À compléter après l'immatriculation de la SASU (Kbis). Tant qu'une valeur reste vide, la page affiche « à compléter ».
+// Informations légales de l'éditeur (source : registre national des entreprises). Une valeur vide s'affiche « à compléter ».
 export const SOCIETE = {
   nom: 'Artiko',
   site: 'artikoapp.fr',
-  forme: 'SASU',
-  capital: '1 000 €',
-  siren: '',
-  rcs: '',
+  exploitant: 'Steven Charron',
+  forme: 'Entrepreneur individuel',
+  siren: '878 226 133',
+  siret: '878 226 133 00014',
   adresse: '',
-  tva: '',
-  directeur: '',
+  tva: 'TVA non applicable, article 293 B du CGI',
+  directeur: 'Steven Charron',
   email: 'contact@artikoapp.fr',
-  telephone: '',
-  derniereMiseAJour: '20 décembre 2026',
+  derniereMiseAJour: '1 janvier 2027',
 }
 export const HEBERGEURS = [
   { nom: 'Cloudflare, Inc.', role: 'Hébergement du site', adresse: '101 Townsend St, San Francisco, CA 94107, États-Unis' },
