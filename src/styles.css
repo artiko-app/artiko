@@ -43,8 +43,8 @@ button.google:hover:not(:disabled) { background:#f1f3f4; border-color:#f1f3f4; }
 @media (max-width:760px) { .app { grid-template-columns:1fr; } main { padding:14px; } }
 
 /* ── Documents (devis / factures) ── */
-.coche{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px}
-.coche input{width:auto}
+.coche{display:flex;flex-direction:row;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.coche input{width:22px;height:22px;flex:0 0 auto;margin:0;padding:0}
 .badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#1e2a44;color:#93c5fd;margin-left:6px}
 .actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .actions button,.actions select{font-size:13px;padding:6px 10px}
