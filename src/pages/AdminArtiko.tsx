@@ -87,7 +87,30 @@ export default function AdminArtiko() {
         {e.statut !== 'annule' && <button className="danger" onClick={() => agir(e, 'suspendre')}>⏸ Suspendre</button>}
       </div>
     </div>)}
+    <SuperPdp />
     {journal.length > 0 && <><h2>Journal de tes actions</h2>
       {journal.map((l, i) => <div className="ligne" key={i}><div><b>{l.entreprise_nom}</b> · {l.detail}</div><span className="sous">{new Date(l.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span></div>)}</>}
+  </>
+}
+
+/** Tests de la connexion Super PDP (bac à sable) : vérifie les clés, envoie une facture de test. */
+function SuperPdp() {
+  const [sortie, setSortie] = useState(''); const [occupe, setOccupe] = useState(false)
+  async function lancer(action: string, extra: Record<string, unknown> = {}) {
+    setOccupe(true); setSortie('…')
+    const { data, error } = await supabase.functions.invoke('superpdp', { body: { action, ...extra } })
+    let texte = data
+    if (error) { try { texte = await (error as { context?: Response }).context?.json() } catch { texte = { erreur: error.message } } }
+    setSortie(JSON.stringify(texte, null, 2).slice(0, 4000)); setOccupe(false)
+    return texte
+  }
+  return <>
+    <h2>Factures électroniques (Super PDP · test)</h2>
+    <p className="sous">Application Super PDP en bac à sable : aucune vraie facture n’est envoyée.</p>
+    <div className="adm-actions">
+      <button disabled={occupe} onClick={() => lancer('connexion')}>Tester la connexion</button>
+      <button disabled={occupe} onClick={() => lancer('facture_test')}>Envoyer une facture de test</button>
+    </div>
+    {sortie && <pre className="adm-sortie">{sortie}</pre>}
   </>
 }

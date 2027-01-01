@@ -25,3 +25,5 @@ jobs:
         run: npx --yes supabase@latest functions deploy notifier --yes --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
       - name: Déployer envoyer-invitation
         run: npx --yes supabase@latest functions deploy envoyer-invitation --yes --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+      - name: Déployer superpdp
+        run: npx --yes supabase@latest functions deploy superpdp --yes --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
