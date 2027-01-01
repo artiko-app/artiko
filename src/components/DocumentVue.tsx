@@ -16,6 +16,8 @@ export default function DocumentVue({ doc, onClose }: { doc: Document; onClose: 
   const [cl, setCl] = useState<Client & { adresse?: string; code_postal?: string; siret?: string } | null>(null)
   const [lignes, setLignes] = useState<Ligne[]>([])
   const [fx, setFx] = useState<Entree | null>(null); const [fxMsg, setFxMsg] = useState(''); const [fxOccupe, setFxOccupe] = useState(false)
+  const [admin, setAdmin] = useState(false); const [verif, setVerif] = useState('')
+  useEffect(() => { supabase.rpc('suis_admin_artiko').then(({ data }) => setAdmin(data === true)) }, [])
   useEffect(() => { (async () => {
     const e = await supabase.from('entreprises').select('*').eq('id', (doc as any).entreprise_id).single(); setEnt(e.data as Ent)
     setLg((await supabase.from('entreprise_legal').select('*').eq('entreprise_id', (doc as any).entreprise_id).maybeSingle()).data as Legal | null)
@@ -37,6 +39,15 @@ export default function DocumentVue({ doc, onClose }: { doc: Document; onClose: 
       telechargerBrut(`${nomFx}-facturx.pdf`, r.pdf, 'application/pdf') }
     catch (e) { setFxMsg(e instanceof Error ? e.message : 'Erreur de génération') } finally { setFxOccupe(false) }
   }
+  async function verifierSuperPdp() {
+    if (!fx) return; setFxOccupe(true); setVerif('Vérification…')
+    try {
+      const { construirePdfFacturX } = await import('../lib/facturxPdf'); const r = await construirePdfFacturX(fx)
+      let bin = ''; const ch = 0x8000; for (let i = 0; i < r.pdf.length; i += ch) bin += String.fromCharCode(...r.pdf.subarray(i, i + ch))
+      const { data, error } = await supabase.functions.invoke('superpdp', { body: { action: 'valider', pdf_base64: btoa(bin) } })
+      setVerif(JSON.stringify(error ? { erreur: error.message } : data, null, 2).slice(0, 4000))
+    } catch (e) { setVerif(e instanceof Error ? e.message : 'Erreur') } finally { setFxOccupe(false) }
+  }
   const xmlFacturX = () => fx && telechargerBrut(`${nomFx}-facturx.xml`, construireXml(fx), 'application/xml')
 
   return <div className="vue-doc">
@@ -45,11 +56,13 @@ export default function DocumentVue({ doc, onClose }: { doc: Document; onClose: 
       <button className="primaire" onClick={() => window.print()}>Imprimer / Enregistrer en PDF</button>
       {doc.emis_le && fx && <>
         <button disabled={fxOccupe} onClick={pdfFacturX}>{fxOccupe ? 'Création…' : 'Télécharger Factur-X (PDF)'}</button>
-        <button onClick={xmlFacturX}>Télécharger le XML</button></>}
+        <button onClick={xmlFacturX}>Télécharger le XML</button>
+        {admin && doc.type !== 'devis' && <button disabled={fxOccupe} onClick={verifierSuperPdp}>🛡️ Faire vérifier par Super PDP</button>}</>}
       {manques.length > 0 && <span className="alerte">Complète « Mon entreprise » : manque {manques.join(', ')}.</span>}
     </div>
     {doc.emis_le && fx && fxManques.length > 0 && <p className="alerte no-print">Facture électronique incomplète : il manque {fxManques.join(', ')}. Cette facture est figée : pour la corriger, crée un avoir puis une nouvelle facture.</p>}
     {fxMsg && <p className="alerte no-print">{fxMsg}</p>}
+    {verif && <pre className="adm-sortie no-print">{verif}</pre>}
     <div className="feuille">
       <div className="feuille-tete">
         <div><b className="gros">{ent?.nom}</b><br />{ent?.adresse}<br />{[ent?.code_postal, ent?.ville].filter(Boolean).join(' ')}<br />

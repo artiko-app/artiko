@@ -95,7 +95,7 @@ export default function AdminArtiko() {
 
 /** Tests de la connexion Super PDP (bac à sable) : vérifie les clés, envoie une facture de test. */
 function SuperPdp() {
-  const [sortie, setSortie] = useState(''); const [occupe, setOccupe] = useState(false)
+  const [sortie, setSortie] = useState(''); const [occupe, setOccupe] = useState(false); const [numero, setNumero] = useState('')
   async function lancer(action: string, extra: Record<string, unknown> = {}) {
     setOccupe(true); setSortie('…')
     const { data, error } = await supabase.functions.invoke('superpdp', { body: { action, ...extra } })
@@ -111,6 +111,7 @@ function SuperPdp() {
       <button disabled={occupe} onClick={() => lancer('connexion')}>Tester la connexion</button>
       <button disabled={occupe} onClick={() => lancer('facture_test')}>Envoyer une facture de test</button>
     </div>
+    <div className="adm-actions"><input inputMode="numeric" placeholder="N° de facture Super PDP" value={numero} onChange={e => setNumero(e.target.value)} /><button disabled={occupe || !numero} onClick={() => lancer('statut', { id: numero })}>Voir le statut</button></div>
     {sortie && <pre className="adm-sortie">{sortie}</pre>}
   </>
 }
